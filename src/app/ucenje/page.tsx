@@ -2,12 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { UcenjeDashboard } from "@/components/ucenje-dashboard";
-import { buildUcenjeGradeMeta } from "@/lib/ucenje/meta";
+import { GRADIVO_LESSON_COUNT } from "@/lib/gradivo";
+import {
+  SREDNJA_LESSON_COUNT,
+  SREDNJA_MODULE_COUNT,
+  SREDNJA_YEARS,
+  getSrednjaEntries,
+  srednjaYearHref,
+} from "@/lib/srednja";
+import { buildUcenjeLevelMeta } from "@/lib/ucenje/meta";
 import {
   CORE_GOALS,
   FACULTY_TRACKS,
-  HIGH_SCHOOL_LESSON_COUNT,
-  HIGH_SCHOOL_MODULE_COUNT,
   HIGH_SCHOOL_YEARS,
   STUDY_METHOD,
   UCENJE_STAGES,
@@ -16,7 +22,8 @@ import { OG_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/site";
 
 const TITLE = "Generalno učenje — od 1. razreda do prijemnog za FTN i PMF";
 const DESCRIPTION =
-  "Kompletan put učenja matematike: 88 lekcija i kvizova za 1–8. razred, plan srednje škole u četiri razreda i priprema za prijemni iz matematike za FTN, PMF i srodne fakultete.";
+  "Kompletan put učenja matematike: 88 lekcija i kvizova za 1–8. razred, 89 lekcija i kvizova za sve 4 godine srednje škole i priprema za prijemni iz matematike za FTN, PMF i srodne fakultete.";
+const UCENJE_LESSON_COUNT = GRADIVO_LESSON_COUNT + SREDNJA_LESSON_COUNT;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -49,7 +56,7 @@ export const metadata: Metadata = {
 };
 
 export default function UcenjePage() {
-  const gradeMeta = buildUcenjeGradeMeta();
+  const levelMeta = buildUcenjeLevelMeta();
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -122,13 +129,14 @@ export default function UcenjePage() {
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
                 Jedan jasan put učenja matematike: cela osnovna škola sa 88 lekcija i kvizova, zatim
-                srednja škola u četiri razreda i završna priprema za prijemni. Cilj je ekstremno
-                predznanje — da svaki zadatak na prijemnom postane rutina, bez praznina i bez pogađanja.
+                cela srednja škola u četiri razreda sa 89 lekcija i kvizova, pa završna priprema za
+                prijemni. Cilj je ekstremno predznanje — da svaki zadatak na prijemnom postane rutina,
+                bez praznina i bez pogađanja.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
-                <span className="chip border-ink bg-cream">88 lekcija osnovne škole</span>
-                <span className="chip border-ink bg-cream">88 kvizova „Proveri znanje“</span>
-                <span className="chip border-ink bg-cream">4 razreda srednje škole u planu</span>
+                <span className="chip border-ink bg-cream">{GRADIVO_LESSON_COUNT} lekcija osnovne škole</span>
+                <span className="chip border-ink bg-cream">{SREDNJA_LESSON_COUNT} lekcija srednje škole</span>
+                <span className="chip border-ink bg-cream">{UCENJE_LESSON_COUNT} lekcija i kvizova</span>
                 <span className="chip border-ink bg-cream">FTN + PMF priprema</span>
                 <span className="chip border-ink bg-cream">besplatno, bez naloga</span>
               </div>
@@ -137,8 +145,8 @@ export default function UcenjePage() {
                   Nastavi učenje
                   <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
                 </Link>
-                <Link href="/gradivo" className="btn btn-secondary btn-lg">
-                  Otvori Gradivo
+                <Link href="/ucenje/srednja-skola" className="btn btn-secondary btn-lg">
+                  Otvori srednju školu
                   <ArrowUpRight size={18} strokeWidth={2.6} aria-hidden="true" />
                 </Link>
               </div>
@@ -196,7 +204,7 @@ export default function UcenjePage() {
             <div className="max-w-3xl">
               <p className="eyebrow text-ink-soft">
                 <span className="eyebrow-dot bg-coral" aria-hidden="true" />
-                Faza 1 · Osnovna škola 1–8. razred · Dostupno
+                Faza 1 i 2 · Osnovna i srednja škola · Dostupno
               </p>
               <h2
                 id="napredak-heading"
@@ -205,9 +213,10 @@ export default function UcenjePage() {
                 Kreni odakle ti treba — ili nastavi gde si stao.
               </h2>
               <p className="mt-3 text-[1.02rem] leading-relaxed text-ink-soft">
-                Cela osnovna škola je već tu: 88 detaljnih lekcija i 88 kvizova „Proveri znanje“, po
-                redu kako se uči u školi. Napredak ispod računa se iz završenih kvizova u ovom
-                pregledaču (ključ{" "}
+                Cela osnovna i cela srednja škola su već tu: {GRADIVO_LESSON_COUNT} +{" "}
+                {SREDNJA_LESSON_COUNT} = {UCENJE_LESSON_COUNT} lekcija i isto toliko kvizova „Proveri
+                znanje“, po redu kako se uči u školi. Napredak ispod računa se iz završenih kvizova u
+                ovom pregledaču (ključ{" "}
                 <code className="rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[11px] text-ink">
                   suma.gradivo.v1
                 </code>
@@ -216,7 +225,7 @@ export default function UcenjePage() {
             </div>
             <div className="flex w-full flex-wrap gap-2 sm:w-auto">
               <Link href="/gradivo" className="btn btn-secondary">
-                Sve lekcije
+                Osnovna škola
               </Link>
               <Link href="/gradivo/1" className="btn btn-primary">
                 Kreni od 1. razreda
@@ -224,7 +233,7 @@ export default function UcenjePage() {
               </Link>
             </div>
           </div>
-          <UcenjeDashboard gradeMeta={gradeMeta} />
+          <UcenjeDashboard levelMeta={levelMeta} />
         </div>
       </section>
 
@@ -264,7 +273,7 @@ export default function UcenjePage() {
         </div>
       </section>
 
-      {/* Stage 2 — high school plan */}
+      {/* Stage 2 — high school (available) */}
       <section
         id="srednja-skola"
         aria-labelledby="srednja-heading"
@@ -275,7 +284,7 @@ export default function UcenjePage() {
             <div className="max-w-3xl">
               <p className="eyebrow text-ink-soft">
                 <span className="eyebrow-dot bg-coral" aria-hidden="true" />
-                Faza 2 · Srednja škola 1–4. razred
+                Faza 2 · Srednja škola 1–4. razred · Dostupno
               </p>
               <h2
                 id="srednja-heading"
@@ -284,85 +293,131 @@ export default function UcenjePage() {
                 Gimnazijska matematika u četiri razreda.
               </h2>
               <p className="mt-3 text-[1.02rem] leading-relaxed text-ink-soft">
-                Sledeća faza koju gradimo: {HIGH_SCHOOL_YEARS.length} razreda, {HIGH_SCHOOL_MODULE_COUNT}{" "}
-                modula i {HIGH_SCHOOL_LESSON_COUNT} tematskih lekcija po uzoru na gimnazijski program — od
-                realnih brojeva i polinoma do trigonometrije, izvoda, integrala, kompleksnih brojeva i
-                matrica. Svaka lekcija će dobiti isti format kao Gradivo: prosto objašnjenje, pravila,
-                rešene primere korak po korak i kviz „Proveri znanje“.
+                Cela srednja škola je već tu: {SREDNJA_YEARS.length} razreda, {SREDNJA_MODULE_COUNT} modula i{" "}
+                {SREDNJA_LESSON_COUNT} tematskih lekcija sa istim formatom kao Gradivo — prosto
+                objašnjenje, pravila i formule, rešeni primeri korak po korak i kviz „Proveri znanje“ od 5
+                pitanja. Od realnih brojeva i polinoma do trigonometrije, izvoda, integrala, kompleksnih
+                brojeva, matrica i prijemnog intenziva.
               </p>
             </div>
-            <span className="chip border-ink bg-sun-soft">U pripremi · sledeća faza</span>
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <span className="chip border-ink bg-mint-soft">
+                Dostupno · {SREDNJA_LESSON_COUNT} lekcija
+              </span>
+              <Link href="/ucenje/srednja-skola" className="btn btn-primary">
+                Svi razredi srednje škole
+                <ArrowRight size={17} strokeWidth={2.6} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="grid items-start gap-5 lg:grid-cols-2">
-            {HIGH_SCHOOL_YEARS.map((year) => (
-              <article
-                key={year.year}
-                className="hard flex min-w-0 flex-col rounded-[1.6rem] border-2 border-ink bg-cream p-5 sm:p-6"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="hard-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-2 border-ink bg-sun font-display text-xl font-extrabold leading-none text-ink">
-                      {year.year}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-                        {year.modules.length} modula · {year.modules.reduce((sum, module) => sum + module.lessons.length, 0)} lekcija u planu
-                      </p>
-                      <h3 className="font-display text-xl font-extrabold leading-tight tracking-[-0.025em] text-ink">
-                        {year.title}
-                      </h3>
-                    </div>
-                  </div>
-                  <span className="chip hidden border-ink/20 bg-paper text-ink-soft min-[440px]:inline-flex">
-                    Plan
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{year.tagline}</p>
-                <div className="mt-4 space-y-2">
-                  {year.modules.map((module) => (
-                    <details
-                      key={module.id}
-                      className="group rounded-xl border-2 border-ink/15 bg-paper/70 px-3.5 py-2.5 open:border-ink/40 open:bg-paper"
-                    >
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                        <span className="min-w-0">
-                          <span className="block font-display text-[0.98rem] font-bold leading-snug text-ink">
-                            {module.title}
-                          </span>
-                          <span className="mt-0.5 block text-[11px] leading-snug text-ink-soft">
-                            {module.lessons.length} lekcija
-                          </span>
-                        </span>
-                        <span
-                          className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-cream font-mono text-xs font-bold text-ink transition-transform group-open:rotate-45"
-                          aria-hidden="true"
-                        >
-                          +
-                        </span>
-                      </summary>
-                      <div className="mt-3 border-t border-ink/10 pt-3">
-                        <p className="text-xs leading-relaxed text-ink-soft">{module.summary}</p>
-                        <ul className="mt-2.5 space-y-1.5">
-                          {module.lessons.map((lesson) => (
-                            <li
-                              key={lesson}
-                              className="flex items-start gap-2 text-[0.86rem] leading-snug text-ink/85"
-                            >
-                              <span
-                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-coral"
-                                aria-hidden="true"
-                              />
-                              <span className="min-w-0">{lesson}</span>
-                            </li>
-                          ))}
-                        </ul>
+            {SREDNJA_YEARS.map((year) => {
+              const entries = getSrednjaEntries(year.year);
+              const roadmapYear = HIGH_SCHOOL_YEARS.find((item) => item.year === year.year);
+              return (
+                <article
+                  key={year.year}
+                  className="hard flex min-w-0 flex-col rounded-[1.6rem] border-2 border-ink bg-cream p-5 sm:p-6"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="hard-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-2 border-ink bg-sun font-display text-xl font-extrabold leading-none text-ink">
+                        {year.year}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                          {year.units.length} modula · {entries.length} lekcija · {entries.length} kvizova
+                        </p>
+                        <h3 className="font-display text-xl font-extrabold leading-tight tracking-[-0.025em] text-ink">
+                          <Link href={srednjaYearHref(year.year)} className="hover:underline">
+                            {year.title}
+                          </Link>
+                        </h3>
                       </div>
-                    </details>
-                  ))}
-                </div>
-              </article>
-            ))}
+                    </div>
+                    <Link
+                      href={srednjaYearHref(year.year)}
+                      aria-label={`Otvori ${year.title}`}
+                      className="hard-sm grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-sun text-ink transition-transform hover:-translate-y-0.5"
+                    >
+                      <ArrowUpRight size={16} strokeWidth={2.6} aria-hidden="true" />
+                    </Link>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">{year.tagline}</p>
+                  <div className="mt-4 space-y-2">
+                    {year.units.map((unit) => {
+                      const unitEntries = entries.filter((entry) => entry.lesson.unitId === unit.id);
+                      const unitSummary = roadmapYear?.modules.find((item) => item.id === unit.id)?.summary;
+                      return (
+                        <details
+                          key={unit.id}
+                          className="group rounded-xl border-2 border-ink/15 bg-paper/70 px-3.5 py-2.5 open:border-ink/40 open:bg-paper"
+                        >
+                          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                            <span className="min-w-0">
+                              <span className="block font-display text-[0.98rem] font-bold leading-snug text-ink">
+                                {unit.title}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] leading-snug text-ink-soft">
+                                {unitEntries.length} lekcija
+                              </span>
+                            </span>
+                            <span
+                              className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-cream font-mono text-xs font-bold text-ink transition-transform group-open:rotate-45"
+                              aria-hidden="true"
+                            >
+                              +
+                            </span>
+                          </summary>
+                          <div className="mt-3 border-t border-ink/10 pt-3">
+                            {unitSummary ? (
+                              <p className="text-xs leading-relaxed text-ink-soft">{unitSummary}</p>
+                            ) : null}
+                            <ul className="mt-2.5 space-y-1.5">
+                              {unitEntries.map((entry) => (
+                                <li
+                                  key={entry.lesson.slug}
+                                  className="flex items-start gap-2 text-[0.86rem] leading-snug text-ink/85"
+                                >
+                                  <span
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-coral"
+                                    aria-hidden="true"
+                                  />
+                                  <Link
+                                    href={entry.href}
+                                    className="min-w-0 font-semibold hover:text-cobalt-deep hover:underline"
+                                  >
+                                    {entry.lesson.title}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </details>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <Link
+                      href={srednjaYearHref(year.year)}
+                      className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-cobalt-deep hover:underline"
+                    >
+                      Otvori {year.year}. razred
+                      <ArrowRight size={15} strokeWidth={2.6} aria-hidden="true" />
+                    </Link>
+                    {entries[0] ? (
+                      <Link
+                        href={entries[0].href}
+                        className="text-xs font-semibold text-ink-soft hover:text-ink"
+                      >
+                        Prva lekcija: {entries[0].lesson.title}
+                      </Link>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -378,7 +433,7 @@ export default function UcenjePage() {
             <div className="max-w-3xl">
               <p className="eyebrow text-sun">
                 <span className="h-2 w-2 rounded-full bg-sun" aria-hidden="true" />
-                Faza 3 · Završna priprema
+                Faza 3 · Završna priprema · U pripremi
               </p>
               <h2
                 id="prijemni-heading"
@@ -387,10 +442,10 @@ export default function UcenjePage() {
                 Prijemni za FTN i PMF — kao rutina, ne kao stres.
               </h2>
               <p className="mt-4 text-[1.02rem] leading-relaxed text-paper/75">
-                Cilj generalnog učenja je ekstremno predznanje: da na prijemnom iz matematike već znaš
-                svaki tip zadatka, da znaš kojim redom da ih rešavaš i da ti ostane vremena da sve
-                proveriš. Priprema će se sastojati od tematskih zadataka, simulacija pod vremenom i
-                analize grešaka.
+                Sada kada su cela osnovna i cela srednja škola dostupne, sledeći korak je završna
+                priprema: da na prijemnom iz matematike već znaš svaki tip zadatka, da znaš kojim redom
+                da ih rešavaš i da ti ostane vremena da sve proveriš. Priprema će se sastojati od
+                tematskih zadataka, simulacija pod vremenom i analize grešaka.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <span className="chip border-paper/40 bg-transparent text-paper">Zadaci sa prijemnih rokova</span>
@@ -478,11 +533,11 @@ export default function UcenjePage() {
                 Počni odmah
               </p>
               <h2 className="mt-3 font-display text-3xl font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-4xl">
-                Osnovna škola je već cela tu. Srednja i prijemni su sledeći.
+                Osnovna i srednja škola su cele tu. Prijemni je sledeći.
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/75">
-                Kreni od 1. razreda ili nastavi tamo gde si stao — svaka lekcija se završava kvizom koji
-                ti odmah kaže šta znaš, a šta treba još da utvrdiš.
+                Kreni od 1. razreda, pređi na srednju školu ili nastavi tamo gde si stao — svaka lekcija
+                se završava kvizom koji ti odmah kaže šta znaš, a šta treba još da utvrdiš.
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
@@ -490,8 +545,8 @@ export default function UcenjePage() {
                 Kreni od 1. razreda
                 <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
               </Link>
-              <Link href="/gradivo" className="btn btn-secondary">
-                Sve lekcije
+              <Link href="/ucenje/srednja-skola" className="btn btn-secondary">
+                Srednja škola
                 <ArrowUpRight size={18} strokeWidth={2.6} aria-hidden="true" />
               </Link>
             </div>

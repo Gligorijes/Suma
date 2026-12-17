@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, BookOpen, Check, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, RotateCcw, Sparkles } from "lucide-react";
 import {
   createEmptyGradivoStore,
   loadGradivoStore,
@@ -12,15 +12,17 @@ import {
 import {
   computeUcenjeStats,
   QUIZ_MAX_SCORE,
-  type UcenjeGradeMeta,
+  type UcenjeLevelMeta,
+  type UcenjeLevelProgress,
 } from "@/lib/ucenje/progress";
 
 /**
- * Live progress dashboard for „Generalno učenje“. Reads the local Gradivo quiz
- * store (`suma.gradivo.v1`) after hydration, derives overall and per-grade
- * progress, and always points to the next unfinished lesson.
+ * Live progress dashboard for „Generalno učenje“. Reads the local quiz store
+ * (`suma.gradivo.v1`) after hydration, derives overall progress across the
+ * eight elementary grades and four high-school years, and always points to the
+ * next unfinished lesson.
  */
-export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] }) {
+export function UcenjeDashboard({ levelMeta }: { levelMeta: UcenjeLevelMeta[] }) {
   const [store, setStore] = useState<GradivoStore>(() => createEmptyGradivoStore());
 
   useEffect(() => {
@@ -37,13 +39,19 @@ export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] })
     };
   }, []);
 
-  const stats = computeUcenjeStats(gradeMeta, store);
+  const stats = computeUcenjeStats(levelMeta, store);
   const overallPct = stats.total === 0 ? 0 : Math.round((stats.completed / stats.total) * 100);
   const averagePct =
     stats.averageBest === null ? null : Math.round((stats.averageBest / QUIZ_MAX_SCORE) * 100);
   const next = stats.nextLesson;
-  const nextGrade = next ? gradeMeta.find((grade) => grade.grade === next.grade) : null;
+  const nextLevel = next
+    ? levelMeta.find((level) => level.stage === next.stage && level.year === next.year)
+    : null;
   const weakest = stats.weakestLesson;
+  const osnovnaLevels = stats.levels.filter((level) => level.stage === "osnovna");
+  const srednjaLevels = stats.levels.filter((level) => level.stage === "srednja");
+  const osnovnaStats = summariseStage(osnovnaLevels);
+  const srednjaStats = summariseStage(srednjaLevels);
 
   return (
     <div>
@@ -73,7 +81,7 @@ export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] })
           <div
             className="mt-4 h-3 overflow-hidden rounded-full border-2 border-ink bg-paper"
             role="progressbar"
-            aria-label="Ukupan napredak kroz Gradivo kvizove"
+            aria-label="Ukupan napredak kroz sve kvizove"
             aria-valuemin={0}
             aria-valuemax={stats.total}
             aria-valuenow={stats.completed}
@@ -109,7 +117,19 @@ export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] })
               </dd>
             </div>
           </dl>
-          <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <p className="rounded-xl border-2 border-ink/10 bg-paper/60 px-3 py-2 text-xs leading-relaxed text-ink-soft">
+              <span className="font-bold text-ink">Osnovna škola:</span>{" "}
+              {osnovnaStats.completed}/{osnovnaStats.total} kvizova
+              {osnovnaStats.averageBest === null ? "" : ` · prosek ${Math.round((osnovnaStats.averageBest / QUIZ_MAX_SCORE) * 100)}%`}
+            </p>
+            <p className="rounded-xl border-2 border-ink/10 bg-paper/60 px-3 py-2 text-xs leading-relaxed text-ink-soft">
+              <span className="font-bold text-ink">Srednja škola:</span>{" "}
+              {srednjaStats.completed}/{srednjaStats.total} kvizova
+              {srednjaStats.averageBest === null ? "" : ` · prosek ${Math.round((srednjaStats.averageBest / QUIZ_MAX_SCORE) * 100)}%`}
+            </p>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-ink-soft">
             Kviz na dnu svake lekcije ima 5 pitanja i možeš ga ponavljati koliko god puta želiš — računa
             se najbolji skor. Napredak ostaje samo u ovom pregledaču i ne utiče na XP u kursu.
           </p>
@@ -135,7 +155,7 @@ export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] })
                   Nastavi: {next.title}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-paper/75">
-                  {nextGrade?.title ?? `${next.grade}. razred`} · kviz „Proveri znanje“ te čeka na dnu
+                  {nextLevel?.title ?? `${next.year}. razred`} · kviz „Proveri znanje“ te čeka na dnu
                   lekcije. Ako ti nešto nije jasno, prvo prođi pravila i rešene primere, pa onda kviz.
                 </p>
                 <div className="mt-auto pt-5">
@@ -173,13 +193,13 @@ export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] })
                   Sve lekcije su savladane sa 5/5!
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-paper/75">
-                  Osnovna škola je cela prošla sa savršenim skorom. Sledeći korak je srednja škola — ceo
-                  plan u četiri razreda i priprema za FTN i PMF su ispod.
+                  I osnovna i cela srednja škola su prošle sa savršenim skorom. Sledeći korak je
+                  priprema za prijemni — FTN, PMF i srodni fakulteti.
                 </p>
                 <div className="mt-auto pt-5">
-                  <Link href="#srednja-skola" className="btn btn-sun w-full sm:w-auto">
-                    <BookOpen size={17} strokeWidth={2.6} aria-hidden="true" />
-                    Pogledaj plan za srednju školu
+                  <Link href="#prijemni" className="btn btn-sun w-full sm:w-auto">
+                    Pogledaj pripremu za prijemni
+                    <ArrowRight size={17} strokeWidth={2.6} aria-hidden="true" />
                   </Link>
                 </div>
               </>
@@ -188,87 +208,157 @@ export function UcenjeDashboard({ gradeMeta }: { gradeMeta: UcenjeGradeMeta[] })
         </section>
       </div>
 
-      {/* Grades */}
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.grades.map((grade) => {
-          const gradePct = grade.total === 0 ? 0 : Math.round((grade.completed / grade.total) * 100);
-          const gradeAveragePct =
-            grade.averageBest === null ? null : Math.round((grade.averageBest / QUIZ_MAX_SCORE) * 100);
-          const allDone = grade.completed === grade.total;
-          return (
-            <article
-              key={grade.grade}
-              className="hard-sm flex min-w-0 flex-col rounded-[1.3rem] border-2 border-ink bg-cream p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <Link
-                  href={grade.href}
-                  aria-label={`${grade.title} — sve lekcije`}
-                  className="hard-sm grid h-10 w-10 place-items-center rounded-xl border-2 border-ink bg-sun font-display text-lg font-extrabold leading-none text-ink"
-                >
-                  {grade.grade}
-                </Link>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
-                  {grade.completed}/{grade.total} kvizova
-                </span>
-              </div>
-              <h3 className="mt-3 font-display text-lg font-extrabold leading-tight tracking-[-0.02em] text-ink">
-                <Link href={grade.href} className="hover:underline">
-                  {grade.title}
-                </Link>
-              </h3>
-              <div
-                className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-ink bg-paper"
-                role="progressbar"
-                aria-label={`${grade.title}: ${grade.completed} od ${grade.total} završenih kvizova`}
-                aria-valuemin={0}
-                aria-valuemax={grade.total}
-                aria-valuenow={grade.completed}
-              >
-                <span
-                  className={clsx("block h-full", allDone ? "bg-mint" : "bg-sun")}
-                  style={{ width: `${gradePct}%` }}
-                />
-              </div>
-              <p className="mt-2 min-h-[2.4rem] text-xs leading-relaxed text-ink-soft">
-                {grade.completed === 0 ? (
-                  "Još nema završenih kvizova."
-                ) : allDone ? (
-                  gradeAveragePct === 100 ? (
-                    "Sve lekcije savladane — 5/5!"
-                  ) : (
-                    `Svi kvizovi završeni · prosek ${gradeAveragePct}%`
-                  )
-                ) : grade.nextLesson ? (
-                  <>
-                    Sledeće:{" "}
-                    <span className="font-semibold text-ink">{grade.nextLesson.title}</span>
-                  </>
-                ) : null}
-              </p>
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-3">
-                {grade.nextLesson ? (
-                  <Link
-                    href={grade.nextLesson.href}
-                    className="inline-flex items-center gap-1 font-display text-sm font-bold text-cobalt-deep hover:underline"
-                  >
-                    Nastavi
-                    <ArrowRight size={14} strokeWidth={2.6} aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <span className="inline-flex items-center gap-1 font-display text-sm font-bold text-mint-deep">
-                    <Check size={14} strokeWidth={3} aria-hidden="true" />
-                    Završeno
-                  </span>
-                )}
-                <Link href={grade.href} className="text-xs font-semibold text-ink-soft hover:text-ink">
-                  Sve lekcije razreda
-                </Link>
-              </div>
-            </article>
-          );
-        })}
+      {/* Elementary grades */}
+      <div className="mt-8">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="eyebrow text-ink-soft">
+              <span className="eyebrow-dot bg-sun" aria-hidden="true" />
+              Osnovna škola · 1–8. razred
+            </p>
+            <h3 className="mt-1.5 font-display text-xl font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-2xl">
+              Osam razreda, 88 lekcija
+            </h3>
+          </div>
+          <Link
+            href="/gradivo"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline decoration-ink/25 decoration-2 underline-offset-4 hover:decoration-ink"
+          >
+            Otvori Gradivo
+            <ArrowUpRight size={15} strokeWidth={2.6} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {osnovnaLevels.map((level) => (
+            <LevelCard key={level.id} level={level} tone="sun" />
+          ))}
+        </div>
+      </div>
+
+      {/* High-school years */}
+      <div className="mt-9">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="eyebrow text-ink-soft">
+              <span className="eyebrow-dot bg-coral" aria-hidden="true" />
+              Srednja škola · 1–4. razred · Dostupno
+            </p>
+            <h3 className="mt-1.5 font-display text-xl font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-2xl">
+              Gimnazijska matematika u četiri razreda
+            </h3>
+          </div>
+          <Link
+            href="/ucenje/srednja-skola"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline decoration-ink/25 decoration-2 underline-offset-4 hover:decoration-ink"
+          >
+            Sve lekcije srednje škole
+            <ArrowUpRight size={15} strokeWidth={2.6} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {srednjaLevels.map((level) => (
+            <LevelCard key={level.id} level={level} tone="cobalt" />
+          ))}
+        </div>
       </div>
     </div>
+  );
+}
+
+function summariseStage(levels: UcenjeLevelProgress[]): {
+  total: number;
+  completed: number;
+  averageBest: number | null;
+} {
+  let total = 0;
+  let completed = 0;
+  let bestSum = 0;
+  for (const level of levels) {
+    total += level.total;
+    completed += level.completed;
+    if (level.averageBest !== null) bestSum += level.averageBest * level.completed;
+  }
+  return {
+    total,
+    completed,
+    averageBest: completed > 0 ? Math.round((bestSum / completed + Number.EPSILON) * 100) / 100 : null,
+  };
+}
+
+function LevelCard({ level, tone }: { level: UcenjeLevelProgress; tone: "sun" | "cobalt" }) {
+  const pct = level.total === 0 ? 0 : Math.round((level.completed / level.total) * 100);
+  const averagePct =
+    level.averageBest === null ? null : Math.round((level.averageBest / QUIZ_MAX_SCORE) * 100);
+  const allDone = level.completed === level.total;
+  return (
+    <article className="hard-sm flex min-w-0 flex-col rounded-[1.3rem] border-2 border-ink bg-cream p-4">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href={level.href}
+          aria-label={`${level.title} — sve lekcije`}
+          className={clsx(
+            "hard-sm grid h-10 w-10 place-items-center rounded-xl border-2 border-ink font-display text-lg font-extrabold leading-none",
+            tone === "sun" ? "bg-sun text-ink" : "bg-cobalt text-cream",
+          )}
+        >
+          {level.year}
+        </Link>
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+          {level.completed}/{level.total} kvizova
+        </span>
+      </div>
+      <h4 className="mt-3 font-display text-lg font-extrabold leading-tight tracking-[-0.02em] text-ink">
+        <Link href={level.href} className="hover:underline">
+          {level.title}
+        </Link>
+      </h4>
+      <div
+        className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-ink bg-paper"
+        role="progressbar"
+        aria-label={`${level.title}: ${level.completed} od ${level.total} završenih kvizova`}
+        aria-valuemin={0}
+        aria-valuemax={level.total}
+        aria-valuenow={level.completed}
+      >
+        <span
+          className={clsx("block h-full", allDone ? "bg-mint" : tone === "sun" ? "bg-sun" : "bg-cobalt")}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <p className="mt-2 min-h-[2.4rem] text-xs leading-relaxed text-ink-soft">
+        {level.completed === 0 ? (
+          "Još nema završenih kvizova."
+        ) : allDone ? (
+          averagePct === 100 ? (
+            "Sve lekcije savladane — 5/5!"
+          ) : (
+            `Svi kvizovi završeni · prosek ${averagePct}%`
+          )
+        ) : level.nextLesson ? (
+          <>
+            Sledeće: <span className="font-semibold text-ink">{level.nextLesson.title}</span>
+          </>
+        ) : null}
+      </p>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-3">
+        {level.nextLesson ? (
+          <Link
+            href={level.nextLesson.href}
+            className="inline-flex items-center gap-1 font-display text-sm font-bold text-cobalt-deep hover:underline"
+          >
+            Nastavi
+            <ArrowRight size={14} strokeWidth={2.6} aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className="inline-flex items-center gap-1 font-display text-sm font-bold text-mint-deep">
+            <Check size={14} strokeWidth={3} aria-hidden="true" />
+            Završeno
+          </span>
+        )}
+        <Link href={level.href} className="text-xs font-semibold text-ink-soft hover:text-ink">
+          Sve lekcije razreda
+        </Link>
+      </div>
+    </article>
   );
 }

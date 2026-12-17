@@ -2,9 +2,12 @@
  * „Generalno učenje“ — the long-term learning path from grade 1 to faculty
  * entrance exams (FTN, PMF and related technical / natural-science schools).
  *
- * Stage 1 (grades 1–8) is already fully implemented as Gradivo lessons with
- * quizzes. Stages 2 and 3 are the authored curriculum plan that the next
- * phases will turn into lessons, quizzes and exam practice.
+ * Stage 1 (grades 1–8) is fully implemented as Gradivo lessons with quizzes
+ * (88 lessons). Stage 2 (high-school years 1–4) is fully implemented as the
+ * `src/lib/srednja` dataset with lessons and 5-question quizzes (89 lessons,
+ * 19 modules); the module/lesson lists below are the roadmap those live
+ * lessons are validated against. Stage 3 (FTN/PMF entrance prep) is the
+ * remaining authored plan for a later phase.
  */
 
 export interface UcenjeModule {
@@ -64,10 +67,10 @@ export const UCENJE_STAGES: UcenjeStage[] = [
     number: "02",
     title: "Srednja škola",
     range: "1–4. razred",
-    status: "planned",
-    statusLabel: "Sledeća faza",
+    status: "available",
+    statusLabel: "Dostupno",
     summary:
-      "Gimnazijski program matematike: realni brojevi, polinomi, funkcije, trigonometrija, analitička geometrija, stereometrija, nizovi, izvodi, integrali, kompleksni brojevi, matrice i verovatnoća.",
+      "Kompletna gimnazijska matematika kroz 4 razreda, 19 modula i 89 lekcija sa kvizovima: realni brojevi, polinomi, funkcije, trigonometrija, analitička geometrija, stereometrija, nizovi, izvodi, integrali, kompleksni brojevi, matrice i verovatnoća.",
   },
   {
     id: "prijemni",
@@ -77,7 +80,7 @@ export const UCENJE_STAGES: UcenjeStage[] = [
     status: "planned",
     statusLabel: "Sledeća faza",
     summary:
-      "Zadaci sa prijemnih rokova, tematske zbirke, simulacije pod vremenom i analiza grešaka — da prijemni postane rutina, a ne stres.",
+      "Završna priprema posle srednje škole: zadaci sa prijemnih rokova, tematske zbirke, simulacije pod vremenom i analiza grešaka — da prijemni postane rutina, a ne stres.",
   },
 ];
 

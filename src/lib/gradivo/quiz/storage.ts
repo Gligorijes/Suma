@@ -1,10 +1,11 @@
 /**
- * Local progress for the Gradivo "Prove your knowledge" quizzes.
+ * Local progress for the "Prove your knowledge" quizzes (Gradivo grades 1–8
+ * and high-school years 1–4).
  *
  * Stored under its own key (`suma.gradivo.v1`) so the course progress
  * (`suma.progress.v1`) — XP, streaks, unlocks, account sync — is never touched.
- * The shape already leaves room for `read: string[]` (read lessons) so later
- * phases can reuse the same store.
+ * Gradivo lessons use keys "5/slug"; high-school lessons use "s1/slug" …
+ * "s4/slug". The shape already leaves room for `read: string[]` (read lessons).
  */
 
 export const GRADIVO_STORAGE_KEY = "suma.gradivo.v1";
@@ -28,7 +29,8 @@ export function createEmptyGradivoStore(): GradivoStore {
 }
 
 function isValidKey(value: string): boolean {
-  return value.trim().length > 0 && value.length <= 120 && /^\d+\/[a-z0-9-]+$/.test(value);
+  // Gradivo grades 1–8 use "5/slug"; high-school years use "s1/slug" … "s4/slug".
+  return value.trim().length > 0 && value.length <= 120 && /^(?:\d+|s[1-4])\/[a-z0-9-]+$/.test(value);
 }
 
 function sanitizeRecord(value: unknown): GradivoQuizRecord | null {

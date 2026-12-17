@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { topics } from "@/lib/courses";
 import { ALL_GRADIVO_LESSONS, GRADES } from "@/lib/gradivo";
+import { ALL_SREDNJA_LESSONS, SREDNJA_YEARS, srednjaYearHref } from "@/lib/srednja";
 import { absoluteUrl } from "@/lib/site";
 
 /**
@@ -36,6 +37,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    {
+      url: absoluteUrl("/ucenje/srednja-skola"),
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    ...SREDNJA_YEARS.map((year) => ({
+      url: absoluteUrl(srednjaYearHref(year.year)),
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+    ...ALL_SREDNJA_LESSONS.map((entry) => ({
+      url: absoluteUrl(entry.href),
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     {
       url: absoluteUrl("/gradivo"),
       lastModified,

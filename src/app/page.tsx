@@ -361,8 +361,8 @@ export default function HomePage() {
                   Svih 8 razreda i {GRADIVO_LESSON_COUNT} detaljnih lekcija na srpskom: prosto
                   objašnjenje, čemu služi, pravila i formule, rešeni primeri korak po korak i
                   najčešće greške — po redu kako se uči u školi. Svaka lekcija se završava kvizom
-                  „Proveri znanje“, a ceo put od osnovne škole do prijemnog za FTN i PMF vodi kroz
-                  Generalno učenje.
+                  „Proveri znanje“, a Generalno učenje povezuje osnovnu i celu srednju školu (1–4.
+                  razred) sa pripremom za prijemni za FTN i PMF.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link href="/gradivo" className="btn btn-primary">
@@ -372,8 +372,8 @@ export default function HomePage() {
                   <Link href="/ucenje" className="btn btn-secondary">
                     Generalno učenje
                   </Link>
-                  <Link href="/gradivo/1" className="btn btn-secondary">
-                    Kreni od 1. razreda
+                  <Link href="/ucenje/srednja-skola" className="btn btn-secondary">
+                    Srednja škola
                   </Link>
                 </div>
               </div>
