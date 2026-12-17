@@ -140,6 +140,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Access from a phone or another device on the same network
+
+Both `npm run dev` and `npm run start` listen on `0.0.0.0:3000`, so the site is reachable from other devices on the same Wi-Fi/LAN. Find this computer's local IPv4 address (for example `ipconfig` on Windows or `ipconfig getifaddr en0` on macOS) and open `http://<LAN-IP>:3000` on the other device (e.g. `http://192.168.0.22:3000`). `next.config.ts` automatically adds the machine's local IPv4 addresses and hostnames to `allowedDevOrigins`, so dev assets and HMR work through the LAN address too.
+
+If another device cannot connect, allow Node.js / TCP port `3000` through the system firewall for the local network only (on Windows: Windows Defender Firewall → Allow an app, or an inbound rule for TCP 3000 restricted to `LocalSubnet`; on macOS/Linux allow port 3000 in the firewall).
+
 ### Local PostgreSQL without installing Postgres
 
 If Docker is available:
@@ -169,9 +175,9 @@ You can also skip the database entirely: leave `DATABASE_URL` empty and Suma run
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the local dev server (Turbopack). |
+| `npm run dev` | Start the dev server (Turbopack) on `0.0.0.0:3000` (localhost + local network). |
 | `npm run build` | Production build. |
-| `npm run start` | Serve the production build. |
+| `npm run start` | Serve the production build on `0.0.0.0:3000` (localhost + local network). |
 | `npm run lint` | ESLint (including React hooks rules). |
 | `npm run typecheck` | `tsc --noEmit`. |
 | `npm run test` | Vitest unit tests for the question engine, progress model, check-up logic, Gradivo quizzes, high-school curriculum and Generalno učenje progress. |
