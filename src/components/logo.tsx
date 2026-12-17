@@ -40,11 +40,13 @@ export function Logo({
   className,
   markClassName,
   wordmark = true,
+  wordmarkClassName,
   tone = "ink",
 }: {
   className?: string;
   markClassName?: string;
   wordmark?: boolean;
+  wordmarkClassName?: string;
   tone?: "ink" | "cream";
 }) {
   return (
@@ -62,6 +64,7 @@ export function Logo({
           className={clsx(
             "font-display text-[1.7rem] font-extrabold leading-none tracking-[-0.055em]",
             tone === "cream" ? "text-cream" : "text-ink",
+            wordmarkClassName,
           )}
         >
           suma<span className="text-coral">.</span>

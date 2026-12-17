@@ -994,53 +994,639 @@ const fractionOfAmountReverse: TemplateBuilder = (rng, format) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Algebra bridge templates                                            */
+/* ------------------------------------------------------------------ */
+
+type LinearPair = [[number, number], [number, number]];
+
+function signedText(value: number): string {
+  return value < 0 ? `−${Math.abs(value)}` : String(value);
+}
+
+function formatLinearFactor(a: number, b: number, variable = "x"): string {
+  const xTerm = a === 1 ? variable : a === -1 ? `−${variable}` : `${a}${variable}`;
+  if (b === 0) return `(${xTerm})`;
+  return `(${xTerm}${b > 0 ? ` + ${b}` : ` − ${Math.abs(b)}`})`;
+}
+
+function formatFactoredPair(pair: LinearPair): string {
+  return `${formatLinearFactor(pair[0][0], pair[0][1])}${formatLinearFactor(pair[1][0], pair[1][1])}`;
+}
+
+/** Coefficients [x², x, 1] of a product of two linear factors. */
+function expandLinearPair(pair: LinearPair): [number, number, number] {
+  const [[a, b], [c, d]] = pair;
+  return [a * c, a * d + b * c, b * d];
+}
+
+function signedTerm(coef: number, term: "x²" | "x" | "", isFirst: boolean): string {
+  if (coef === 0) return "";
+  const abs = Math.abs(coef);
+  const body = term === "" ? String(abs) : abs === 1 ? term : `${abs}${term}`;
+  if (isFirst) return coef < 0 ? `−${body}` : body;
+  return coef < 0 ? ` − ${body}` : ` + ${body}`;
+}
+
+/** Format ax² + bx + c with proper signs and no zero terms. */
+function formatQuadratic(a: number, b: number, c: number): string {
+  return `${signedTerm(a, "x²", true)}${signedTerm(b, "x", false)}${signedTerm(c, "", false)}`;
+}
+
+function makeStringChoiceOptions(correct: string, distractors: string[], rng: Rng): string[] {
+  const options = [correct];
+  const seen = new Set([correct]);
+  const add = (value: string) => {
+    if (options.length >= 4) return;
+    const trimmed = value.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    options.push(trimmed);
+  };
+  for (const distractor of rng.shuffle(distractors)) {
+    add(distractor);
+    if (options.length >= 4) break;
+  }
+  for (const fallback of ["None of these", "Cannot be simplified", "0", "1", "2"]) {
+    if (options.length >= 4) break;
+    add(fallback);
+  }
+  return rng.shuffle(options);
+}
+
+/** Build four factor-pair options, de-duplicated by the polynomial they expand to. */
+function factoredChoiceOptions(
+  correct: LinearPair,
+  candidates: LinearPair[],
+  rng: Rng,
+): { answer: string; options: string[] } {
+  const answer = formatFactoredPair(correct);
+  const target = expandLinearPair(correct).join(",");
+  const usedPoly = new Set([target]);
+  const usedText = new Set([answer]);
+  const options = [answer];
+
+  const add = (pair: LinearPair) => {
+    if (options.length >= 4) return;
+    if (pair[0][0] === 0 || pair[1][0] === 0) return;
+    if (pair[0][1] === 0 || pair[1][1] === 0) return;
+    const key = expandLinearPair(pair).join(",");
+    if (usedPoly.has(key)) return;
+    const text = formatFactoredPair(pair);
+    if (usedText.has(text)) return;
+    usedPoly.add(key);
+    usedText.add(text);
+    options.push(text);
+  };
+
+  for (const candidate of rng.shuffle(candidates)) {
+    add(candidate);
+    if (options.length >= 4) break;
+  }
+
+  let bump = 1;
+  while (options.length < 4 && bump < 20) {
+    const sign = bump % 2 === 0 ? 1 : -1;
+    add([[correct[0][0], correct[0][1] + sign * bump], correct[1]]);
+    add([correct[0], [correct[1][0], correct[1][1] + sign * bump]]);
+    bump++;
+  }
+
+  return { answer, options: rng.shuffle(options) };
+}
+
+const polyMultiply: TemplateBuilder = (rng) => {
+  const a = rng.int(2, 9);
+  const b = rng.int(2, 9);
+  const prompt = `Expand ${formatFactoredPair([[1, a], [1, b]])}.`;
+  const answer = formatQuadratic(1, a + b, a * b);
+  return {
+    prompt,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        formatQuadratic(1, a * b, a + b),
+        formatQuadratic(1, a + b, a + b),
+        formatQuadratic(1, a * b, a * b),
+        formatQuadratic(1, a + b, a * b + 1),
+        formatQuadratic(1, a + b + 1, a * b),
+        formatQuadratic(1, Math.abs(a - b), a * b),
+      ],
+      rng,
+    ),
+    explanation: `Use FOIL: x · x = x², the outer and inner terms give ${a}x + ${b}x = ${a + b}x, and ${a} × ${b} = ${a * b}. The expanded form is ${answer}.`,
+  };
+};
+
+const specialProductDiffSquares: TemplateBuilder = (rng) => {
+  const a = rng.int(2, 9);
+  const answer = formatQuadratic(1, 0, -(a * a));
+  return {
+    prompt: `Expand (x + ${a})(x − ${a}).`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        formatQuadratic(1, 0, a * a),
+        formatQuadratic(1, -2 * a, a * a),
+        formatQuadratic(1, 2 * a, a * a),
+        formatQuadratic(1, -2 * a, -(a * a)),
+        formatQuadratic(1, 0, 2 * a * a),
+      ],
+      rng,
+    ),
+    explanation: `This is a difference of squares: (x + a)(x − a) = x² − a². With a = ${a}, the middle terms +${a}x and −${a}x cancel, leaving ${answer}.`,
+  };
+};
+
+const conjugateProduct: TemplateBuilder = (rng, format) => {
+  const b = rng.int(1, 3);
+  const squares = new Set([4, 9, 16, 25, 36]);
+  let a = b * b + rng.int(1, 9);
+  let guard = 0;
+  while (squares.has(a) && guard < 40) {
+    a = b * b + rng.int(1, 9);
+    guard++;
+  }
+  const answer = a - b * b;
+  return numberQuestion(rng, format, {
+    prompt: `What is (√${a} − ${b})(√${a} + ${b})?`,
+    answer,
+    explanation: `This is a difference of squares: (√${a})² − ${b}² = ${a} − ${b * b} = ${answer}. The cross terms cancel.`,
+    distractors: [a + b * b, a - b, b * b, a + b, answer + b, a],
+  });
+};
+
+const factorGcf: TemplateBuilder = (rng) => {
+  const g = rng.int(2, 7);
+  const m = rng.int(2, 6);
+  let n = rng.int(1, 8);
+  let guard = 0;
+  while (gcd(m, n) !== 1 && guard < 60) {
+    n = rng.int(1, 8);
+    guard++;
+  }
+  if (gcd(m, n) !== 1) n = 1;
+  const bigA = g * m;
+  const bigB = g * n;
+  const answer = `${g}x(${m}x + ${n})`;
+  return {
+    prompt: `Factor out the GCF: ${bigA}x² + ${bigB}x.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `${g}(${m}x² + ${n}x)`,
+        `x(${bigA}x + ${Math.max(1, bigB - 1)})`,
+        `${g}x(${m}x + ${n + 1})`,
+        `${g}x(${m + 1}x + ${n})`,
+        `${g + 1}x(${m}x + ${n})`,
+      ],
+      rng,
+    ),
+    explanation: `Both terms share ${g} and at least one x. Factor out ${g}x: ${bigA}x² ÷ ${g}x = ${m}x and ${bigB}x ÷ ${g}x = ${n}. So ${bigA}x² + ${bigB}x = ${answer}.`,
+  };
+};
+
+const factorMonic: TemplateBuilder = (rng) => {
+  const variant = rng.int(0, 2);
+  let p: number;
+  let q: number;
+  let b: number;
+  let c: number;
+
+  if (variant === 0) {
+    p = rng.int(1, 8);
+    q = rng.int(p, 9);
+    b = p + q;
+    c = p * q;
+  } else if (variant === 1) {
+    p = rng.int(2, 9);
+    q = rng.int(p, 9);
+    b = -(p + q);
+    c = p * q;
+  } else {
+    p = rng.int(2, 9);
+    q = rng.int(2, 8);
+    let guard = 0;
+    while (p === q && guard < 30) {
+      q = rng.int(2, 8);
+      guard++;
+    }
+    if (p === q) q = p === 8 ? 7 : p + 1;
+    b = p - q;
+    c = -(p * q);
+  }
+
+  const s1 = variant === 0 ? p : variant === 1 ? -p : p;
+  const s2 = variant === 0 ? q : variant === 1 ? -q : -q;
+  const correct: LinearPair = [[1, s1], [1, s2]];
+  const candidates: LinearPair[] = [
+    [[1, -s1], [1, -s2]],
+    [[1, -s1], [1, s2]],
+    [[1, s1], [1, -s2]],
+    [[1, s1 + 1], [1, s2]],
+    [[1, s1], [1, s2 + 1]],
+    [[1, s1 - 1], [1, s2]],
+    [[1, s1], [1, s2 - 1]],
+    [[1, s1 + 2], [1, s2 - 1]],
+  ];
+  const { answer, options } = factoredChoiceOptions(correct, candidates, rng);
+  return {
+    prompt: `Factor ${formatQuadratic(1, b, c)}.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options,
+    explanation: `We need two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}. Those numbers are ${signedText(s1)} and ${signedText(s2)}, so ${formatQuadratic(1, b, c)} = ${answer}. Check by expanding.`,
+  };
+};
+
+const factorDiffSquares: TemplateBuilder = (rng, format) => {
+  const a = rng.int(2, 12);
+  if (format === "input") {
+    return numberQuestion(rng, format, {
+      prompt: `${formatQuadratic(1, 0, -(a * a))} = (x − ${a})(x + ?). What number goes in the box?`,
+      answer: a,
+      explanation: `A difference of squares factors as x² − a² = (x − a)(x + a). Since ${a}² = ${a * a}, the missing number is ${a}.`,
+      distractors: [a * a, 2 * a, a + 1, Math.max(1, a - 1), a * 2],
+    });
+  }
+  const correct: LinearPair = [[1, -a], [1, a]];
+  const { answer, options } = factoredChoiceOptions(
+    correct,
+    [
+      [[1, -a], [1, -a]],
+      [[1, a], [1, a]],
+      [[1, -a], [1, a + 1]],
+      [[1, -(a + 1)], [1, a]],
+      [[1, -a], [1, a - 1]],
+    ],
+    rng,
+  );
+  return {
+    prompt: `Factor ${formatQuadratic(1, 0, -(a * a))}.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options,
+    explanation: `This is a difference of squares: x² − a² = (x − a)(x + a). Here a = ${a}, so ${formatQuadratic(1, 0, -(a * a))} = ${answer}. The middle terms cancel when you expand.`,
+  };
+};
+
+const factorNonMonic: TemplateBuilder = (rng) => {
+  let p: number;
+  let q: number;
+  let r: number;
+  let s: number;
+  let guard = 0;
+
+  do {
+    p = rng.int(2, 4);
+    q = rng.int(1, 6);
+    r = rng.int(1, 3);
+    s = rng.int(1, 6);
+    guard++;
+  } while ((gcd(p, q) !== 1 || gcd(r, s) !== 1 || p * s === q * r) && guard < 80);
+
+  if (gcd(p, q) !== 1 || gcd(r, s) !== 1 || p * s === q * r) {
+    p = 2;
+    q = 1;
+    r = 1;
+    s = 2;
+  }
+
+  const bigA = p * r;
+  const bigB = p * s + q * r;
+  const bigC = q * s;
+  const correct: LinearPair = [[p, q], [r, s]];
+  const { answer, options } = factoredChoiceOptions(
+    correct,
+    [
+      [[p, q + 1], [r, s]],
+      [[p, q], [r, s + 1]],
+      [[p + 1, q], [r, s]],
+      [[p, q], [r + 1, s]],
+      [[p, s], [r, q]],
+      [[p, -q], [r, s]],
+      [[p, q], [r, -s]],
+      [[r, s], [p, q]],
+    ],
+    rng,
+  );
+  return {
+    prompt: `Factor ${formatQuadratic(bigA, bigB, bigC)}.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options,
+    explanation: `Use the AC method. Multiply a · c = ${bigA} × ${bigC} = ${bigA * bigC}. Find two numbers that multiply to ${bigA * bigC} and add to ${bigB}: ${p * s} and ${q * r}. Split the middle term and group: ${bigA}x² + ${p * s}x + ${q * r}x + ${bigC} = ${p}x(${formatLinearFactor(r, s)}) + ${q}(${formatLinearFactor(r, s)}) = ${answer}.`,
+  };
+};
+
+const factorByGrouping: TemplateBuilder = (rng) => {
+  const a = rng.int(2, 8);
+  let b = rng.int(2, 8);
+  let guard = 0;
+  while (b === a && guard < 20) {
+    b = rng.int(2, 8);
+    guard++;
+  }
+  if (b === a) b = a === 8 ? 7 : a + 1;
+  const prompt = `Factor by grouping: xy + ${a}x + ${b}y + ${a * b}.`;
+  const answer = `(x + ${b})(y + ${a})`;
+  return {
+    prompt,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `(x + ${a})(y + ${b})`,
+        `(x − ${b})(y + ${a})`,
+        `(x + ${b})(y − ${a})`,
+        `(x + ${b + 1})(y + ${a})`,
+        `(x + ${b})(y + ${a + 1})`,
+      ],
+      rng,
+    ),
+    explanation: `Group the first two terms and the last two: x(y + ${a}) + ${b}(y + ${a}). Both groups share (y + ${a}), so the factored form is ${answer}.`,
+  };
+};
+
+const rationalSimplifyDiffSquares: TemplateBuilder = (rng) => {
+  const a = rng.int(2, 10);
+  const minusDenominator = rng.chance(0.5);
+  const prompt = minusDenominator
+    ? `Simplify: (${formatQuadratic(1, 0, -(a * a))})/(x − ${a}).`
+    : `Simplify: (${formatQuadratic(1, 0, -(a * a))})/(x + ${a}).`;
+  const answer = minusDenominator ? `x + ${a}` : `x − ${a}`;
+  const excluded = minusDenominator ? a : -a;
+  return {
+    prompt,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        minusDenominator ? `x − ${a}` : `x + ${a}`,
+        `x² ${minusDenominator ? "−" : "+"} ${a}`,
+        "1",
+        `${answer} + 1`,
+        `x² − ${a * a}`,
+      ],
+      rng,
+    ),
+    explanation: `Factor the numerator as a difference of squares: x² − ${a * a} = (x − ${a})(x + ${a}). Cancel the common factor (x ${minusDenominator ? "−" : "+"} ${a}): the simplified expression is ${answer}, for x ≠ ${signedText(excluded)}.`,
+  };
+};
+
+const rationalSimplifyGcf: TemplateBuilder = (rng) => {
+  const k = rng.int(2, 6);
+  const m = rng.int(2, 6);
+  const n = rng.int(1, 9);
+  const prompt = `Simplify: (${k * m}x² + ${k * n}x)/(${k}x).`;
+  const answer = `${m}x + ${n}`;
+  return {
+    prompt,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `${m}x`,
+        `${m}x + ${n + 1}`,
+        `${k * m}x + ${k * n}`,
+        `${m}x − ${n}`,
+        `${m + 1}x + ${n}`,
+      ],
+      rng,
+    ),
+    explanation: `Divide each term by ${k}x: ${k * m}x² ÷ ${k}x = ${m}x and ${k * n}x ÷ ${k}x = ${n}. The simplified expression is ${answer}, for x ≠ 0.`,
+  };
+};
+
+const squareRootSimplify: TemplateBuilder = (rng) => {
+  const k = rng.int(2, 9);
+  const b = rng.pick([2, 3, 5, 6, 7, 10, 11, 13, 14, 15]);
+  const radicand = k * k * b;
+  const answer = `${k}√${b}`;
+  return {
+    prompt: `Simplify √${radicand}.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `${b}√${k}`,
+        `${k * b}`,
+        `${k * k}√${b}`,
+        `${k}√${b + 1}`,
+        `${k + 1}√${b}`,
+        `${k + b}√${b}`,
+      ],
+      rng,
+    ),
+    explanation: `Look for the largest perfect-square factor: ${radicand} = ${k * k} × ${b}. Then √${radicand} = √${k * k} × √${b} = ${answer}.`,
+  };
+};
+
+const rationalizeDenominator: TemplateBuilder = (rng) => {
+  const b = rng.pick([2, 3, 5, 7]);
+  const variant = rng.int(0, 2);
+  let prompt: string;
+  let answer: string;
+  let explanation: string;
+  let distractors: string[];
+
+  if (variant === 0) {
+    prompt = `Rationalize the denominator: 1/√${b}.`;
+    answer = `√${b}/${b}`;
+    distractors = [`1/${b}`, `√${b}`, `${b}/√${b}`, `√${b}/${b + 1}`, `${b}/${b}`];
+    explanation = `Multiply top and bottom by √${b}: (1 × √${b})/(√${b} × √${b}) = √${b}/${b}.`;
+  } else if (variant === 1) {
+    const k = rng.int(2, 4);
+    const a = b * k;
+    prompt = `Simplify by rationalizing the denominator: ${a}/√${b}.`;
+    answer = `${k}√${b}`;
+    distractors = [`√${a}`, `${k * b}`, `${k}√${b + 1}`, `${k * k}√${b}`, `${a}/${b}`];
+    explanation = `Multiply top and bottom by √${b}: (${a} × √${b})/(√${b} × √${b}) = ${a}√${b}/${b}. Since ${a} ÷ ${b} = ${k}, this simplifies to ${answer}.`;
+  } else {
+    let a = rng.int(2, 7);
+    let guard = 0;
+    while (a % b === 0 && guard < 30) {
+      a = rng.int(2, 7);
+      guard++;
+    }
+    if (a % b === 0) a = b + 1;
+    prompt = `Rationalize the denominator: ${a}/√${b}.`;
+    answer = `${a}√${b}/${b}`;
+    distractors = [`${a}√${b}`, `${a}/${b}`, `√${a * b}`, `${a}√${b}/${b * b}`, `${a + 1}√${b}/${b}`];
+    explanation = `Multiply top and bottom by √${b}: (${a}√${b})/(√${b} × √${b}) = ${answer}.`;
+  }
+
+  return {
+    prompt,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(answer, distractors, rng),
+    explanation,
+  };
+};
+
+const limitDirectSubstitution: TemplateBuilder = (rng, format) => {
+  const A = rng.int(1, 3);
+  const B = rng.int(1, 6);
+  const C = rng.int(1, 9);
+  const x = rng.int(2, 7);
+  const answer = A * x * x + B * x + C;
+  const expression = formatQuadratic(A, B, C);
+  return numberQuestion(rng, format, {
+    prompt: `What is the limit as x → ${x} of ${expression}?`,
+    answer,
+    explanation: `This polynomial is defined at x = ${x}, so substitute directly: ${A === 1 ? "" : A}(${x})² + ${B}(${x}) + ${C} = ${A * x * x} + ${B * x} + ${C} = ${answer}.`,
+    distractors: [A * x + B * x + C, A * x * x + B + C, (A * x + B) * x + C + 1, A * x * x + B * x, answer + x],
+  });
+};
+
+const limitExpandDifferenceQuotient: TemplateBuilder = (rng, format) => {
+  const x = rng.int(2, 9);
+  return numberQuestion(rng, format, {
+    prompt: `What is the limit as h → 0 of ((${x} + h)² − ${x * x})/h?`,
+    answer: 2 * x,
+    explanation: `Expand the numerator: (${x} + h)² − ${x * x} = ${x * x} + ${2 * x}h + h² − ${x * x} = ${2 * x}h + h². Divide by h (for h ≠ 0): ${2 * x} + h. As h → 0, the limit is ${2 * x}.`,
+    distractors: [x, x * x, 2 * x + 1, 2 * x - 1, x + 1],
+  });
+};
+
+const limitFactorDiffSquares: TemplateBuilder = (rng, format) => {
+  const a = rng.int(2, 8);
+  return numberQuestion(rng, format, {
+    prompt: `What is the limit as x → ${a} of (${formatQuadratic(1, 0, -(a * a))})/(x − ${a})?`,
+    answer: 2 * a,
+    explanation: `Substituting x = ${a} gives 0/0, so factor first. ${formatQuadratic(1, 0, -(a * a))} = (x − ${a})(x + ${a}). Cancel (x − ${a}) for x ≠ ${a}: the expression becomes x + ${a}. Now substitute x = ${a}: ${a} + ${a} = ${2 * a}.`,
+    distractors: [a, a * a, 2 * a + 1, a + 1, 2],
+  });
+};
+
+const limitFactorTrinomial: TemplateBuilder = (rng, format) => {
+  const p = rng.int(3, 9);
+  const q = rng.int(1, p - 1);
+  const answer = p - q;
+  return numberQuestion(rng, format, {
+    prompt: `What is the limit as x → ${p} of (${formatQuadratic(1, -(p + q), p * q)})/(x − ${p})?`,
+    answer,
+    explanation: `Substituting x = ${p} gives 0/0. Factor the numerator: ${formatQuadratic(1, -(p + q), p * q)} = (x − ${p})(x − ${q}). Cancel (x − ${p}) to get x − ${q}. Substitute x = ${p}: ${p} − ${q} = ${answer}.`,
+    distractors: [p + q, q, p, answer + 1, answer - 1],
+  });
+};
+
+const limitByRationalizing: TemplateBuilder = (rng, format) => {
+  const c = rng.int(1, 6);
+  const answer = simplify(1, 2 * c);
+  return fractionQuestion(rng, format, {
+    prompt: `What is the limit as x → 0 of (√(x + ${c * c}) − ${c})/x?`,
+    answer,
+    explanation: `Substituting x = 0 gives 0/0. Multiply top and bottom by the conjugate √(x + ${c * c}) + ${c}. The numerator becomes (x + ${c * c}) − ${c * c} = x. Cancel x: 1/(√(x + ${c * c}) + ${c}). Now substitute x = 0: 1/(${c} + ${c}) = 1/${2 * c}.`,
+    distractors: [
+      { n: 2, d: c },
+      { n: 1, d: c },
+      { n: 1, d: 2 * c + 1 },
+      { n: 2 * c, d: 1 },
+      { n: 1, d: c * c },
+    ],
+  });
+};
+
+/* ------------------------------------------------------------------ */
 /* Registry                                                            */
 /* ------------------------------------------------------------------ */
 
-const builders: Record<string, { formats: readonly QuestionFormat[]; build: TemplateBuilder }> = {
-  addTwoDigit: { formats: ["choice", "input"], build: addTwoDigit },
-  addTens: { formats: ["choice", "input"], build: addTens },
-  addThreeDigit: { formats: ["choice", "input"], build: addThreeDigit },
-  missingAddend: { formats: ["choice", "input"], build: missingAddend },
-  subTwoDigit: { formats: ["choice", "input"], build: subTwoDigit },
-  subThreeDigit: { formats: ["choice", "input"], build: subThreeDigit },
-  subFromHundred: { formats: ["choice", "input"], build: subFromHundred },
-  missingSubtrahend: { formats: ["choice", "input"], build: missingSubtrahend },
-  timesTable: { formats: ["choice", "input"], build: timesTable },
-  missingFactor: { formats: ["choice", "input"], build: missingFactor },
-  timesMultipleOfTen: { formats: ["choice", "input"], build: timesMultipleOfTen },
-  divideExact: { formats: ["choice", "input"], build: divideExact },
-  divideLarger: { formats: ["choice", "input"], build: divideLarger },
-  sharingStory: { formats: ["choice", "input"], build: sharingStory },
-  missingDivisor: { formats: ["choice", "input"], build: missingDivisor },
-  addThenMultiply: { formats: ["choice", "input"], build: addThenMultiply },
-  parenthesesFirst: { formats: ["choice", "input"], build: parenthesesFirst },
-  subtractThenMultiply: { formats: ["choice", "input"], build: subtractThenMultiply },
-  addThenDivide: { formats: ["choice", "input"], build: addThenDivide },
-  timesThenSubtract: { formats: ["choice", "input"], build: timesThenSubtract },
-  nameNumerator: { formats: ["choice"], build: nameNumerator },
-  nameDenominator: { formats: ["choice"], build: nameDenominator },
-  fractionFromBar: { formats: ["choice", "input"], build: fractionFromBar },
-  shadedChoice: { formats: ["choice"], build: shadedChoice },
-  fractionFromStory: { formats: ["choice", "input"], build: fractionFromStory },
-  missingNumerator: { formats: ["choice", "input"], build: missingNumerator },
-  missingDenominator: { formats: ["choice", "input"], build: missingDenominator },
-  chooseEquivalent: { formats: ["choice"], build: chooseEquivalent },
-  simplifyFraction: { formats: ["choice", "input"], build: simplifyFraction },
-  equivalentOrNot: { formats: ["choice"], build: equivalentOrNot },
-  compareSymbol: { formats: ["choice"], build: compareSymbol },
-  chooseLarger: { formats: ["choice"], build: chooseLarger },
-  chooseSmallest: { formats: ["choice"], build: chooseSmallest },
-  benchmarkHalf: { formats: ["choice"], build: benchmarkHalf },
-  addLike: { formats: ["choice", "input"], build: addLike },
-  subtractLike: { formats: ["choice", "input"], build: subtractLike },
-  missingNumeratorLike: { formats: ["choice", "input"], build: missingNumeratorLike },
-  wordProblemAdd: { formats: ["choice", "input"], build: wordProblemAdd },
-  wordProblemSub: { formats: ["choice", "input"], build: wordProblemSub },
-  fractionOfAmount: { formats: ["choice", "input"], build: fractionOfAmount },
-  wordProblemFractionOf: { formats: ["choice", "input"], build: wordProblemFractionOf },
-  remainingFractionOfAmount: { formats: ["choice", "input"], build: remainingFractionOfAmount },
-  fractionOfAmountReverse: { formats: ["choice", "input"], build: fractionOfAmountReverse },
+interface TemplateEntry {
+  skillId: string;
+  formats: readonly QuestionFormat[];
+  build: TemplateBuilder;
+}
+
+const builders: Record<string, TemplateEntry> = {
+  // Arithmetic
+  addTwoDigit: { skillId: "arith.add.two-digit", formats: ["choice", "input"], build: addTwoDigit },
+  addTens: { skillId: "arith.add.two-digit", formats: ["choice", "input"], build: addTens },
+  missingAddend: { skillId: "arith.add.two-digit", formats: ["choice", "input"], build: missingAddend },
+  addThreeDigit: { skillId: "arith.add.three-digit", formats: ["choice", "input"], build: addThreeDigit },
+  subTwoDigit: { skillId: "arith.sub.two-digit", formats: ["choice", "input"], build: subTwoDigit },
+  subFromHundred: { skillId: "arith.sub.two-digit", formats: ["choice", "input"], build: subFromHundred },
+  missingSubtrahend: { skillId: "arith.sub.two-digit", formats: ["choice", "input"], build: missingSubtrahend },
+  subThreeDigit: { skillId: "arith.sub.three-digit", formats: ["choice", "input"], build: subThreeDigit },
+  timesTable: { skillId: "arith.mul.facts", formats: ["choice", "input"], build: timesTable },
+  missingFactor: { skillId: "arith.mul.facts", formats: ["choice", "input"], build: missingFactor },
+  timesMultipleOfTen: { skillId: "arith.mul.tens", formats: ["choice", "input"], build: timesMultipleOfTen },
+  divideExact: { skillId: "arith.divide.facts", formats: ["choice", "input"], build: divideExact },
+  sharingStory: { skillId: "arith.divide.facts", formats: ["choice", "input"], build: sharingStory },
+  missingDivisor: { skillId: "arith.divide.facts", formats: ["choice", "input"], build: missingDivisor },
+  divideLarger: { skillId: "arith.divide.multi-digit", formats: ["choice", "input"], build: divideLarger },
+  addThenMultiply: { skillId: "arith.order-of-operations", formats: ["choice", "input"], build: addThenMultiply },
+  parenthesesFirst: { skillId: "arith.order-of-operations", formats: ["choice", "input"], build: parenthesesFirst },
+  subtractThenMultiply: { skillId: "arith.order-of-operations", formats: ["choice", "input"], build: subtractThenMultiply },
+  addThenDivide: { skillId: "arith.order-of-operations", formats: ["choice", "input"], build: addThenDivide },
+  timesThenSubtract: { skillId: "arith.order-of-operations", formats: ["choice", "input"], build: timesThenSubtract },
+
+  // Fractions
+  nameNumerator: { skillId: "frac.identify", formats: ["choice"], build: nameNumerator },
+  nameDenominator: { skillId: "frac.identify", formats: ["choice"], build: nameDenominator },
+  fractionFromBar: { skillId: "frac.identify", formats: ["choice", "input"], build: fractionFromBar },
+  shadedChoice: { skillId: "frac.identify", formats: ["choice"], build: shadedChoice },
+  fractionFromStory: { skillId: "frac.identify", formats: ["choice", "input"], build: fractionFromStory },
+  missingNumerator: { skillId: "frac.equivalent", formats: ["choice", "input"], build: missingNumerator },
+  missingDenominator: { skillId: "frac.equivalent", formats: ["choice", "input"], build: missingDenominator },
+  chooseEquivalent: { skillId: "frac.equivalent", formats: ["choice"], build: chooseEquivalent },
+  equivalentOrNot: { skillId: "frac.equivalent", formats: ["choice"], build: equivalentOrNot },
+  simplifyFraction: { skillId: "frac.simplify", formats: ["choice", "input"], build: simplifyFraction },
+  compareSymbol: { skillId: "frac.compare", formats: ["choice"], build: compareSymbol },
+  chooseLarger: { skillId: "frac.compare", formats: ["choice"], build: chooseLarger },
+  chooseSmallest: { skillId: "frac.compare", formats: ["choice"], build: chooseSmallest },
+  benchmarkHalf: { skillId: "frac.compare", formats: ["choice"], build: benchmarkHalf },
+  addLike: { skillId: "frac.add-subtract", formats: ["choice", "input"], build: addLike },
+  subtractLike: { skillId: "frac.add-subtract", formats: ["choice", "input"], build: subtractLike },
+  missingNumeratorLike: { skillId: "frac.add-subtract", formats: ["choice", "input"], build: missingNumeratorLike },
+  wordProblemAdd: { skillId: "frac.add-subtract", formats: ["choice", "input"], build: wordProblemAdd },
+  wordProblemSub: { skillId: "frac.add-subtract", formats: ["choice", "input"], build: wordProblemSub },
+  fractionOfAmount: { skillId: "frac.of-amount", formats: ["choice", "input"], build: fractionOfAmount },
+  wordProblemFractionOf: { skillId: "frac.of-amount", formats: ["choice", "input"], build: wordProblemFractionOf },
+  remainingFractionOfAmount: { skillId: "frac.of-amount", formats: ["choice", "input"], build: remainingFractionOfAmount },
+  fractionOfAmountReverse: { skillId: "frac.of-amount", formats: ["choice", "input"], build: fractionOfAmountReverse },
+
+  // Algebra bridge: polynomials & factoring
+  polyMultiply: { skillId: "alg.polynomial.multiply", formats: ["choice"], build: polyMultiply },
+  specialProductDiffSquares: { skillId: "alg.special-products", formats: ["choice"], build: specialProductDiffSquares },
+  conjugateProduct: { skillId: "alg.special-products", formats: ["choice", "input"], build: conjugateProduct },
+  factorGcf: { skillId: "alg.factor.gcf", formats: ["choice"], build: factorGcf },
+  factorMonic: { skillId: "alg.factor.monic", formats: ["choice"], build: factorMonic },
+  factorDiffSquares: { skillId: "alg.factor.diff-squares", formats: ["choice", "input"], build: factorDiffSquares },
+  factorNonMonic: { skillId: "alg.factor.nonmonic", formats: ["choice"], build: factorNonMonic },
+  factorByGrouping: { skillId: "alg.factor.grouping", formats: ["choice"], build: factorByGrouping },
+
+  // Algebra bridge: rationals, radicals & limits
+  rationalSimplifyDiffSquares: { skillId: "alg.rational.simplify", formats: ["choice"], build: rationalSimplifyDiffSquares },
+  rationalSimplifyGcf: { skillId: "alg.rational.simplify", formats: ["choice"], build: rationalSimplifyGcf },
+  squareRootSimplify: { skillId: "alg.radical.simplify", formats: ["choice"], build: squareRootSimplify },
+  rationalizeDenominator: { skillId: "alg.radical.rationalize", formats: ["choice"], build: rationalizeDenominator },
+  limitDirectSubstitution: { skillId: "calc.limit.direct", formats: ["choice", "input"], build: limitDirectSubstitution },
+  limitExpandDifferenceQuotient: { skillId: "calc.limit.direct", formats: ["choice", "input"], build: limitExpandDifferenceQuotient },
+  limitFactorDiffSquares: { skillId: "calc.limit.factor", formats: ["choice", "input"], build: limitFactorDiffSquares },
+  limitFactorTrinomial: { skillId: "calc.limit.factor", formats: ["choice", "input"], build: limitFactorTrinomial },
+  limitByRationalizing: { skillId: "calc.limit.rationalize", formats: ["choice", "input"], build: limitByRationalizing },
 };
 
 export const templates: Record<string, QuestionTemplate> = Object.fromEntries(

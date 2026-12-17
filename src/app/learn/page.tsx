@@ -3,14 +3,14 @@ import Link from "next/link";
 import { CourseMap } from "@/components/course-map";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
-const LEARN_TITLE = "Course map — Arithmetic and Fractions";
+const LEARN_TITLE = "Course map — Arithmetic, Fractions, Algebra bridge";
 const LEARN_DESCRIPTION =
-  "Twelve short math lessons across Arithmetic and Fractions, unlocked in order. Free, game-like, and saved in your browser.";
+  "Sixteen short math lessons across Arithmetic, Fractions, and the Algebra bridge to limits, unlocked in order. Free, game-like, and saved in your browser.";
 
 export const metadata: Metadata = {
   title: LEARN_TITLE,
   description:
-    "Your Suma course map. Twelve short math lessons across Arithmetic and Fractions, unlocked in order. Ten questions per lesson, instant explanations, XP, and a daily streak—free and no account needed.",
+    "Your Suma course map. Sixteen short math lessons across Arithmetic, Fractions, and the Algebra bridge to limits, unlocked in order. Ten questions per lesson, instant explanations, XP, and a daily streak—free and no account needed.",
   alternates: { canonical: "/learn" },
   openGraph: {
     type: "website",
@@ -51,13 +51,14 @@ export default function LearnPage() {
             Your course map
           </p>
           <h1 className="mt-4 font-display text-[2.9rem] font-extrabold leading-[0.92] tracking-[-0.055em] text-ink sm:text-6xl">
-            Two topics.
+            Three topics.
             <br />
-            Twelve small wins.
+            Sixteen small wins.
           </h1>
           <p className="mt-5 text-[1.08rem] leading-relaxed text-ink-soft">
-            Start at the top and follow the trail. Finish a lesson to unlock the next one—and
-            finish Arithmetic to open Fractions. Every lesson takes about five minutes.
+            Start at the top and follow the trail. Finish a lesson to unlock the next one, and
+            finish each topic to open the next—from Arithmetic through Fractions to the Algebra
+            bridge and your first limits.
           </p>
         </div>
 

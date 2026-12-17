@@ -6,14 +6,14 @@ import { TopicCard } from "@/components/topic-card";
 import { topics } from "@/lib/courses";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
-const TOPICS_TITLE = "Math topics — Arithmetic and Fractions";
+const TOPICS_TITLE = "Math topics — Arithmetic, Fractions, Algebra bridge";
 const TOPICS_DESCRIPTION =
-  "Free, game-like practice in arithmetic and fractions. Six short lessons per topic, ten questions each, and instant explanations.";
+  "Free, game-like practice in arithmetic, fractions, and the algebra bridge to limits. Short lessons, ten questions each, and instant explanations.";
 
 export const metadata: Metadata = {
   title: TOPICS_TITLE,
   description:
-    "Browse every Suma math topic. Start with basic arithmetic, then move on to fractions. Each topic has six short lessons, ten freshly generated questions per lesson, and plain-English explanations. Free, with no account required.",
+    "Browse every Suma math topic. Start with basic arithmetic, move on to fractions, then cross the Algebra bridge from factoring to your first limits. Each lesson has ten freshly generated questions and plain-English explanations. Free, with no account required.",
   alternates: { canonical: "/topics" },
   openGraph: {
     type: "website",
@@ -53,14 +53,14 @@ export default function TopicsPage() {
                 The course library
               </p>
               <h1 className="mt-4 font-display text-[2.9rem] font-extrabold leading-[0.93] tracking-[-0.052em] text-ink sm:text-6xl">
-                Two topics.
+                Three topics.
                 <br />
-                A solid foundation.
+                From numbers to limits.
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-                Every Suma topic is a short, focused course: six lessons, ten questions per lesson,
-                and an explanation for every answer. Start at the top and work down—the order is
-                the point.
+                Every Suma topic is a short, focused course with ten questions per lesson and an
+                explanation for every answer. Start at the top and work down—Arithmetic opens
+                Fractions, and Fractions opens the Algebra bridge to limits.
               </p>
             </div>
 
@@ -73,7 +73,7 @@ export default function TopicsPage() {
                   <div key={topic.id} className="flex items-center gap-3">
                     <span
                       className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink font-mono text-xs font-bold ${
-                        index === 0 ? "bg-sun" : "bg-coral-soft"
+                        index === 0 ? "bg-sun" : index === 1 ? "bg-coral-soft" : "bg-mint-soft"
                       }`}
                     >
                       {topic.number}
@@ -81,7 +81,11 @@ export default function TopicsPage() {
                     <div className="min-w-0">
                       <p className="font-display text-sm font-bold leading-tight">{topic.title}</p>
                       <p className="text-[11px] text-ink-soft">
-                        {index === 0 ? "Open from the start" : "After Arithmetic"}
+                        {index === 0
+                          ? "Open from the start"
+                          : index === 1
+                            ? "After Arithmetic"
+                            : "After Fractions"}
                       </p>
                     </div>
                     {index === 0 ? (
@@ -99,7 +103,7 @@ export default function TopicsPage() {
 
       <section className="border-b-2 border-ink bg-paper py-14 sm:py-18">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid items-stretch gap-7 md:grid-cols-2">
+          <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
             {topics.map((topic) => (
               <TopicCard key={topic.id} topic={topic} />
             ))}
@@ -115,12 +119,14 @@ export default function TopicsPage() {
               Why this order?
             </p>
             <h2 className="mt-4 font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[2.8rem]">
-              Fractions make more sense after arithmetic.
+              Each topic makes the next one click.
             </h2>
             <p className="mt-4 text-[1.02rem] leading-relaxed text-ink-soft">
               Finding 3/4 of 20 or simplifying 6/8 asks you to multiply and divide without
-              breaking a sweat. That is why Arithmetic comes first. Finish its six lessons and
-              Fractions opens automatically.
+              breaking a sweat, so Arithmetic comes first. Factoring x² − 9 and simplifying
+              (x² − 9)/(x − 3) assume that same fluency with fractions and basic algebra, so
+              Algebra bridge comes after Fractions. Every topic ends with a checkpoint and unlocks
+              the next.
             </p>
             <div className="mt-7">
               <TopicAction topicSlug="arithmetic" />
@@ -143,14 +149,14 @@ export default function TopicsPage() {
               },
               {
                 step: "Step 3",
-                title: "Complete Arithmetic",
-                body: "All six arithmetic lessons done? The Fractions topic unlocks with every lesson ready to start in order.",
+                title: "Finish a topic, open the next",
+                body: "Six arithmetic lessons open Fractions; six fraction lessons open Algebra bridge—factoring, rational expressions, radicals, and your first limits.",
                 tone: "bg-coral-soft",
               },
               {
                 step: "Step 4",
                 title: "Keep what you learn",
-                body: "XP, streak, and completed lessons save in this browser. Add a username and password if you want them synced.",
+                body: "XP, streak, lessons, and skill mastery save in this browser. Add a username and password to sync them across devices.",
                 tone: "bg-mint-soft",
               },
             ].map((item) => (
@@ -183,8 +189,8 @@ export default function TopicsPage() {
               Open the course map
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
-            <Link href="/topics/arithmetic" className="btn border-paper bg-transparent text-paper shadow-[4px_4px_0_0_rgba(255,251,243,0.35)] hover:bg-paper/10">
-              Start with Arithmetic
+            <Link href="/checkup" className="btn border-paper bg-transparent text-paper shadow-[4px_4px_0_0_rgba(255,251,243,0.35)] hover:bg-paper/10">
+              Try the limits check-up
               <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
           </div>

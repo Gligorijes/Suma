@@ -23,7 +23,7 @@ import clsx from "clsx";
 import { useApp } from "@/components/app-provider";
 import { FractionBar } from "@/components/fraction-bar";
 import { MathText } from "@/components/math-text";
-import { getLessonById, getNextLesson, lessonHref } from "@/lib/courses";
+import { getLessonById, getNextLesson, getPreviousTopic, lessonHref } from "@/lib/courses";
 import { hasAnswerInput } from "@/lib/engine/check-answer";
 import { generateLessonQuestions } from "@/lib/engine/generator";
 import {
@@ -92,8 +92,18 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
     const outcome = submitAnswer(session, raw);
     if (outcome.outcome === "invalid") return;
 
-    // XP (0 for a miss) and today's streak are recorded immediately.
-    recordAnswer(outcome.xpGained);
+    // XP (0 for a miss), today's streak, and skill evidence are recorded immediately.
+    const result = outcome.state.feedback;
+    recordAnswer(
+      outcome.xpGained,
+      result
+        ? {
+            skillId: result.item.skillId,
+            correct: result.correct,
+            firstTry: result.firstAttempt,
+          }
+        : undefined,
+    );
     setSession(outcome.state);
   }, [session, selected, input, recordAnswer]);
 
@@ -298,7 +308,7 @@ function LoadingView({ topicTitle }: { topicTitle: string }) {
         <div className="h-4 w-44 rounded-full bg-ink/10" />
         <div className="mt-6 h-12 w-[85%] rounded-2xl bg-ink/10" />
         <div className="mt-3 h-12 w-1/2 rounded-2xl bg-ink/10" />
-        <div className="mt-9 grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
+        <div className="mt-9 grid grid-cols-1 gap-3 min-[560px]:grid-cols-2">
           {[0, 1, 2, 3].map((item) => (
             <div key={item} className="h-[4.55rem] rounded-[1.15rem] border-2 border-ink/10 bg-cream" />
           ))}
@@ -321,6 +331,7 @@ function LockedView({
   lessonTitle: string;
 }) {
   const required = status.requiredEntry;
+  const blockingTopic = getPreviousTopic(topicSlug) ?? required?.topic ?? null;
   const requiredHref = required
     ? lessonHref(required.topic.slug, required.lesson.slug)
     : "/learn";
@@ -340,10 +351,12 @@ function LockedView({
             status.lockReason === "topic" ? (
               <>
                 This topic opens after you finish{" "}
-                <strong className="font-semibold text-ink">{required.topic.title}</strong>. Your
-                next step is{" "}
-                <strong className="font-semibold text-ink">“{required.lesson.title}”</strong>—keep
-                going through all six lessons, then{" "}
+                <strong className="font-semibold text-ink">
+                  {blockingTopic?.title ?? required.topic.title}
+                </strong>
+                . Your next step is{" "}
+                <strong className="font-semibold text-ink">“{required.lesson.title}”</strong> in{" "}
+                {required.topic.title}—keep going, then{" "}
                 <strong className="font-semibold text-ink">“{lessonTitle}”</strong> will be ready.
               </>
             ) : (
@@ -510,7 +523,7 @@ function ChoiceOptions({
     ? "grid-cols-3"
     : options.length === 2
       ? "grid-cols-2"
-      : "grid-cols-1 min-[430px]:grid-cols-2";
+      : "grid-cols-1 min-[560px]:grid-cols-2";
 
   return (
     <div className={clsx("grid gap-3", columns)} role="group" aria-label="Answer choices">
@@ -866,7 +879,14 @@ function CompletionView({
       </div>
 
       <p className="mt-6 text-center text-sm text-ink-soft">
-        Want different numbers? You can replay this lesson from the course map any time.
+        Want different numbers? Replay this lesson from the course map any time.{" "}
+        <Link
+          href="/skills"
+          className="font-semibold text-ink underline underline-offset-2 hover:text-cobalt-deep"
+        >
+          See how it moved your skill map
+        </Link>
+        .
       </p>
     </main>
   );

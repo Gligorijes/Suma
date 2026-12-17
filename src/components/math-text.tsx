@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
-const FRACTION_PATTERN = /(\d+)\s*\/\s*(\d+)/g;
+// Numeric fractions become stacked. A leading radical (√2/2) is left as-is,
+// because that slash applies to the whole radical, not to the digits "2/2".
+const FRACTION_PATTERN = /(?<!√)(\d+)\s*\/\s*(\d+)/g;
 
 /**
  * Renders plain text while turning numeric fractions like "3/4" into neatly

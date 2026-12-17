@@ -9,12 +9,33 @@ import {
   LockKeyhole,
   RotateCcw,
   Sparkles,
+  Target,
   UserRound,
   Zap,
 } from "lucide-react";
+import clsx from "clsx";
 import { useApp } from "@/components/app-provider";
-import { lessonHref, topics } from "@/lib/courses";
-import { effectiveStreak, getCourseState, type LessonStatus } from "@/lib/progress";
+import { getPreviousTopic, lessonHref, topics } from "@/lib/courses";
+import { getSkillIdsForPlan } from "@/lib/engine/generator";
+import {
+  SKILL_MAP,
+  SKILL_LEVEL_LABEL,
+  masteryLevel,
+  type SkillLevel,
+} from "@/lib/skills";
+import {
+  effectiveStreak,
+  getCourseState,
+  type LessonStatus,
+  type SkillProgress,
+} from "@/lib/progress";
+
+const SKILL_DOT_CLASS: Record<SkillLevel, string> = {
+  untested: "border-ink/25 bg-transparent",
+  "needs-work": "border-ink bg-coral",
+  developing: "border-ink bg-sun",
+  strong: "border-ink bg-mint",
+};
 
 export function CourseMap() {
   const { progress, ready, user, today } = useApp();
@@ -30,20 +51,24 @@ export function CourseMap() {
     : completed === 0
       ? "Your trail starts here."
       : state.allComplete
-        ? "All twelve lessons done. Impressive."
+        ? "All sixteen lessons done. Impressive."
         : next && next.entry.topic.slug === "fractions" && completed <= 6
           ? "Arithmetic unlocked. Fractions is open."
-          : next && next.entry.topic.slug === "arithmetic"
-            ? completed > 0
-              ? "You're building your arithmetic foundation."
-              : "Your trail starts here."
-            : `${completed} lessons down. Keep the streak alive.`;
+          : next && next.entry.topic.slug === "fractions"
+            ? "Fractions are clicking. Keep going."
+            : next && next.entry.topic.slug === "arithmetic"
+              ? completed > 0
+                ? "You're building your arithmetic foundation."
+                : "Your trail starts here."
+              : next && next.entry.topic.slug === "algebra"
+                ? "You're in the algebra bridge now."
+                : `${completed} lessons down. Keep the streak alive.`;
 
   const subline = !ready
     ? "Loading your saved progress from this browser."
     : next
       ? `Up next: ${next.entry.topic.title} · Lesson ${next.entry.lesson.number} — ${next.entry.lesson.title}`
-      : "You've finished every lesson in both topics. Replay any of them for fresh questions and XP.";
+      : "You've finished every lesson in all three topics. Replay any of them for fresh questions and XP.";
 
   return (
     <div>
@@ -151,6 +176,32 @@ export function CourseMap() {
         </div>
       </section>
 
+      {/* Check-up callout */}
+      <div className="mt-5 flex flex-col gap-4 rounded-2xl border-2 border-ink bg-sun-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3.5">
+          <span className="hard-sm grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-ink bg-cream">
+            <Target size={20} strokeWidth={2.3} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="font-display text-[1.08rem] font-extrabold leading-tight tracking-[-0.02em] text-ink">
+              Not sure where a gap is hiding?
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-ink/75">
+              The 3-minute check-up starts with two limits and traces a miss back to factoring,
+              rational expressions, or radicals. Your{" "}
+              <Link href="/skills" className="font-semibold text-ink underline decoration-2 underline-offset-2 hover:text-cobalt-deep">
+                skill map
+              </Link>{" "}
+              shows the whole graph.
+            </p>
+          </div>
+        </div>
+        <Link href="/checkup" className="btn btn-primary min-h-[2.9rem] shrink-0 rounded-xl px-4 py-2 text-sm">
+          Start check-up
+          <ArrowRight size={16} strokeWidth={2.5} aria-hidden="true" />
+        </Link>
+      </div>
+
       {/* Trail */}
       <div className="mx-auto mt-14 max-w-5xl space-y-16 sm:mt-16 sm:space-y-20">
         {topics.map((topic) => {
@@ -189,11 +240,11 @@ export function CourseMap() {
                       </h2>
                       <p className="mt-1.5 max-w-xl text-sm leading-snug text-ink/75 sm:text-[0.98rem]">
                         {topic.tagline}{" "}
-                        {topic.slug === "fractions"
-                          ? topicLocked
-                            ? "Unlocks once you finish Arithmetic."
-                            : "Open for practice."
-                          : "Start at the top and work down."}
+                        {topic.order === 1
+                          ? "Start at the top and work down."
+                          : topicLocked
+                            ? `Unlocks once you finish ${getPreviousTopic(topic.slug)?.title ?? "the previous topic"}.`
+                            : "Open for practice."}
                       </p>
                     </div>
                   </div>
@@ -238,6 +289,7 @@ export function CourseMap() {
                     status={status}
                     side={index % 2 === 0 ? "left" : "right"}
                     topicSlug={topic.slug}
+                    skillProgress={progress.skills}
                   />
                 ))}
               </ol>
@@ -287,15 +339,21 @@ function LessonNode({
   status,
   side,
   topicSlug,
+  skillProgress,
 }: {
   status: LessonStatus;
   side: "left" | "right";
   topicSlug: string;
+  skillProgress: Record<string, SkillProgress>;
 }) {
   const { entry, unlocked, completed, isNext, bestAccuracy, requiredEntry } = status;
   const { lesson, topic } = entry;
   const href = lessonHref(topic.slug, lesson.slug);
   const markerState = completed ? "done" : isNext ? "next" : unlocked ? "open" : "locked";
+  const lessonSkillIds = getSkillIdsForPlan(lesson.plan);
+  const strongSkillCount = lessonSkillIds.filter(
+    (id) => masteryLevel(skillProgress[id]) === "strong",
+  ).length;
 
   const body = (
     <>
@@ -328,6 +386,33 @@ function LessonNode({
         {lesson.blurb}
       </p>
 
+      <div
+        className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1"
+        aria-label={`Skills in this lesson: ${strongSkillCount} of ${lessonSkillIds.length} strong`}
+      >
+        <span className="font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+          Skills
+        </span>
+        <span className="flex items-center gap-1">
+          {lessonSkillIds.map((skillId) => {
+            const level = masteryLevel(skillProgress[skillId]);
+            return (
+              <span
+                key={skillId}
+                title={`${SKILL_MAP[skillId]?.title ?? skillId}: ${SKILL_LEVEL_LABEL[level]}`}
+                className={clsx(
+                  "h-2.5 w-2.5 rounded-full border-[1.5px]",
+                  unlocked ? SKILL_DOT_CLASS[level] : "border-ink/20 bg-transparent",
+                )}
+              />
+            );
+          })}
+        </span>
+        <span className="text-[10px] font-medium text-ink-soft">
+          {strongSkillCount}/{lessonSkillIds.length} strong
+        </span>
+      </div>
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t-2 border-dashed border-ink/10 pt-3.5">
         <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-soft">
           {completed
@@ -358,9 +443,9 @@ function LessonNode({
           <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.07em] text-ink-soft/80">
             <LockKeyhole size={12} strokeWidth={2.4} aria-hidden="true" />
             {requiredEntry
-              ? requiredEntry.topic.slug === topicSlug
-                ? `Finish lesson ${requiredEntry.lesson.number} first`
-                : `Finish ${requiredEntry.topic.title} first`
+              ? status.lockReason === "topic"
+                ? `Finish ${getPreviousTopic(topicSlug)?.title ?? requiredEntry.topic.title} first`
+                : `Finish lesson ${requiredEntry.lesson.number} first`
               : "Locked"}
           </span>
         )}

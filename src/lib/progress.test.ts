@@ -12,16 +12,21 @@ import {
   isValidDayKey,
   mergeProgress,
   progressFingerprint,
+  recordAnswerWithEvidence,
+  recordCheckupEvidence,
   recordPractice,
   sanitizeProgress,
   shiftDayKey,
   toDayKey,
   type Progress,
 } from "./progress";
+import { masteryLevel } from "@/lib/skills";
 
 const firstLesson = ALL_LESSONS[0].lesson.id;
 const secondLesson = ALL_LESSONS[1].lesson.id;
 const firstFractionLesson = ALL_LESSONS[6].lesson.id;
+const firstAlgebraLesson = ALL_LESSONS[12].lesson.id;
+const secondAlgebraLesson = ALL_LESSONS[13].lesson.id;
 
 function withCompleted(ids: string[], base: Progress = createEmptyProgress()): Progress {
   return {
@@ -99,12 +104,13 @@ describe("unlocking course content", () => {
   it("starts with only lesson one unlocked", () => {
     const state = getCourseState(EMPTY_PROGRESS);
     expect(state.completedCount).toBe(0);
-    expect(state.totalCount).toBe(12);
+    expect(state.totalCount).toBe(16);
     expect(state.lessons[0].unlocked).toBe(true);
     expect(state.lessons[0].isNext).toBe(true);
     expect(state.lessons[1].unlocked).toBe(false);
     expect(state.lessons[1].lockReason).toBe("lesson");
     expect(state.lessons[6].lockReason).toBe("topic");
+    expect(state.lessons[12].lockReason).toBe("topic");
     expect(state.nextLesson?.entry.lesson.id).toBe(firstLesson);
     expect(getNextLearningStep(EMPTY_PROGRESS).label).toBe("Start with addition");
   });
@@ -144,14 +150,52 @@ describe("unlocking course content", () => {
     });
   });
 
+  it("keeps Algebra bridge locked until all of Fractions is complete", () => {
+    const arithmeticOnly = withCompleted(ALL_LESSONS.slice(0, 5).map((entry) => entry.lesson.id));
+    expect(getTopicAction(arithmeticOnly, "algebra")).toMatchObject({
+      kind: "locked",
+      label: "Continue Arithmetic",
+      note: "Unlocks after you finish Fractions",
+      href: `/learn/arithmetic/${ALL_LESSONS[5].lesson.slug}`,
+    });
+    expect(getLessonStatus(arithmeticOnly, firstAlgebraLesson)?.lockReason).toBe("topic");
+
+    const arithmeticDone = withCompleted(ALL_LESSONS.slice(0, 6).map((entry) => entry.lesson.id));
+    expect(getTopicAction(arithmeticDone, "algebra")).toMatchObject({
+      kind: "locked",
+      label: "Continue Fractions",
+      note: "Unlocks after you finish Fractions",
+      href: `/learn/fractions/${ALL_LESSONS[6].lesson.slug}`,
+    });
+    expect(getLessonStatus(arithmeticDone, firstAlgebraLesson)?.unlocked).toBe(false);
+
+    const fractionsDone = withCompleted(ALL_LESSONS.slice(0, 12).map((entry) => entry.lesson.id));
+    expect(getLessonStatus(fractionsDone, firstAlgebraLesson)).toMatchObject({
+      unlocked: true,
+      isNext: true,
+      lockReason: null,
+    });
+    expect(getLessonStatus(fractionsDone, secondAlgebraLesson)?.unlocked).toBe(false);
+    expect(getTopicAction(fractionsDone, "algebra")).toMatchObject({
+      kind: "start",
+      label: "Start Algebra bridge",
+      href: `/learn/algebra/${ALL_LESSONS[12].lesson.slug}`,
+    });
+    expect(getTopicAction(fractionsDone, "fractions")).toMatchObject({
+      kind: "review",
+      label: "Practice Fractions again",
+    });
+  });
+
   it("reports a fully finished course", () => {
     const allDone = withCompleted(ALL_LESSON_IDS);
     const state = getCourseState(allDone);
     expect(state.allComplete).toBe(true);
     expect(state.nextLesson).toBeNull();
-    expect(state.completedCount).toBe(12);
+    expect(state.completedCount).toBe(16);
     expect(getNextLearningStep(allDone)).toMatchObject({ href: "/learn", allComplete: true });
     expect(getTopicAction(allDone, "arithmetic")?.kind).toBe("review");
+    expect(getTopicAction(allDone, "algebra")?.kind).toBe("review");
   });
 
   it("still lets a learner replay a completed lesson if progress has a gap", () => {
@@ -172,6 +216,50 @@ describe("sanitizing and merging progress", () => {
       xp: 0,
       streak: { current: 0, best: 3, lastActiveDate: null },
       lessons: {},
+      skills: {},
+    });
+  });
+
+  it("sanitizes skill evidence, dropping unknown skills and clamping impossible counts", () => {
+    const clean = sanitizeProgress({
+      version: 1,
+      xp: 10,
+      streak: { current: 0, best: 0, lastActiveDate: null },
+      lessons: {},
+      skills: {
+        "alg.factor.diff-squares": {
+          attempts: 2,
+          correct: 9,
+          mastery: 250,
+          lastPracticedAt: "2026-12-17T10:00:00.000Z",
+          checkupResult: "strong",
+          checkupAt: "2026-12-17T10:00:00.000Z",
+        },
+        "calc.limit.factor": {
+          attempts: 1,
+          correct: 0,
+          mastery: -50,
+          lastPracticedAt: "junk",
+          checkupResult: "maybe",
+          checkupAt: null,
+        },
+        "made.up.skill": { attempts: 5, correct: 5, mastery: 100 },
+      },
+      updatedAt: "2026-12-17T10:00:00.000Z",
+    });
+    expect(Object.keys(clean.skills).sort()).toEqual(["alg.factor.diff-squares", "calc.limit.factor"]);
+    expect(clean.skills["alg.factor.diff-squares"]).toMatchObject({
+      attempts: 2,
+      correct: 2,
+      mastery: 100,
+      checkupResult: "strong",
+    });
+    expect(clean.skills["calc.limit.factor"]).toMatchObject({
+      attempts: 1,
+      correct: 0,
+      mastery: 0,
+      lastPracticedAt: null,
+      checkupResult: null,
     });
   });
 
@@ -212,6 +300,16 @@ describe("sanitizing and merging progress", () => {
         [firstLesson]: { completed: true, bestAccuracy: 80, completions: 2, completedAt: "2026-12-15T10:00:00.000Z" },
         [secondLesson]: { completed: true, bestAccuracy: 70, completions: 1, completedAt: "2026-12-16T10:00:00.000Z" },
       },
+      skills: {
+        "alg.factor.monic": {
+          attempts: 4,
+          correct: 3,
+          mastery: 60,
+          lastPracticedAt: "2026-12-16T10:00:00.000Z",
+          checkupResult: "gap",
+          checkupAt: "2026-12-16T10:00:00.000Z",
+        },
+      },
       updatedAt: "2026-12-16T10:00:00.000Z",
     };
     const remote: Progress = {
@@ -222,11 +320,38 @@ describe("sanitizing and merging progress", () => {
         [firstLesson]: { completed: true, bestAccuracy: 100, completions: 1, completedAt: "2026-12-14T10:00:00.000Z" },
         [ALL_LESSONS[2].lesson.id]: { completed: true, bestAccuracy: 60, completions: 1, completedAt: "2026-12-17T10:00:00.000Z" },
       },
+      skills: {
+        "alg.factor.monic": {
+          attempts: 2,
+          correct: 2,
+          mastery: 50,
+          lastPracticedAt: "2026-12-17T10:00:00.000Z",
+          checkupResult: "strong",
+          checkupAt: "2026-12-17T10:00:00.000Z",
+        },
+        "frac.identify": {
+          attempts: 3,
+          correct: 3,
+          mastery: 75,
+          lastPracticedAt: "2026-12-15T10:00:00.000Z",
+          checkupResult: null,
+          checkupAt: null,
+        },
+      },
       updatedAt: "2026-12-17T10:00:00.000Z",
     };
     const merged = mergeProgress(local, remote);
     expect(merged.xp).toBe(250);
     expect(merged.streak).toEqual({ current: 5, best: 5, lastActiveDate: "2026-12-17" });
+    expect(merged.skills["alg.factor.monic"]).toEqual({
+      attempts: 4,
+      correct: 3,
+      mastery: 60,
+      lastPracticedAt: "2026-12-17T10:00:00.000Z",
+      checkupResult: "strong",
+      checkupAt: "2026-12-17T10:00:00.000Z",
+    });
+    expect(merged.skills["frac.identify"]?.mastery).toBe(75);
     expect(merged.lessons[firstLesson]).toMatchObject({
       completed: true,
       bestAccuracy: 100,
@@ -241,5 +366,91 @@ describe("sanitizing and merging progress", () => {
     const again = mergeProgress(merged, remote);
     expect(progressFingerprint(again)).toBe(progressFingerprint(merged));
     expect(progressFingerprint(mergeProgress(remote, local))).toBe(progressFingerprint(merged));
+  });
+});
+
+describe("skill evidence and mastery", () => {
+  it("builds mastery from first-try successes and drops it on misses", () => {
+    let progress = createEmptyProgress();
+    expect(masteryLevel(progress.skills["arith.mul.facts"])).toBe("untested");
+
+    progress = recordAnswerWithEvidence(
+      progress,
+      10,
+      "2026-12-17",
+      "arith.mul.facts",
+      true,
+      true,
+      "2026-12-17T09:00:00.000Z",
+    );
+    expect(progress.xp).toBe(10);
+    expect(progress.skills["arith.mul.facts"]).toMatchObject({
+      attempts: 1,
+      correct: 1,
+      mastery: 25,
+      lastPracticedAt: "2026-12-17T09:00:00.000Z",
+    });
+    expect(masteryLevel(progress.skills["arith.mul.facts"])).toBe("needs-work");
+
+    progress = recordAnswerWithEvidence(progress, 10, "2026-12-17", "arith.mul.facts", true, true);
+    expect(masteryLevel(progress.skills["arith.mul.facts"])).toBe("developing");
+    progress = recordAnswerWithEvidence(progress, 10, "2026-12-17", "arith.mul.facts", true, true);
+    expect(progress.skills["arith.mul.facts"].mastery).toBe(75);
+    expect(masteryLevel(progress.skills["arith.mul.facts"])).toBe("strong");
+
+    // A miss costs 20 points; fixing it on a comeback adds 12 back.
+    progress = recordAnswerWithEvidence(progress, 0, "2026-12-17", "arith.mul.facts", false, true);
+    expect(progress.skills["arith.mul.facts"].mastery).toBe(55);
+    progress = recordAnswerWithEvidence(progress, 4, "2026-12-17", "arith.mul.facts", true, false);
+    expect(progress.skills["arith.mul.facts"]).toMatchObject({ attempts: 5, correct: 4, mastery: 67 });
+
+    // Mastery never goes below 0, and unknown skill ids are ignored.
+    const floor = recordAnswerWithEvidence(
+      createEmptyProgress(),
+      0,
+      "2026-12-17",
+      "arith.mul.facts",
+      false,
+      true,
+    );
+    expect(floor.skills["arith.mul.facts"].mastery).toBe(0);
+    expect(masteryLevel(floor.skills["arith.mul.facts"])).toBe("needs-work");
+    const unknown = recordAnswerWithEvidence(createEmptyProgress(), 0, "2026-12-17", "nope", true, true);
+    expect(unknown.skills).toEqual({});
+  });
+
+  it("records check-up probes as streak practice with a strong/gap verdict and no XP", () => {
+    let progress = recordCheckupEvidence(
+      createEmptyProgress(),
+      "alg.factor.diff-squares",
+      false,
+      "2026-12-17",
+      "2026-12-17T11:00:00.000Z",
+    );
+    expect(progress.xp).toBe(0);
+    expect(progress.streak).toMatchObject({ current: 1, lastActiveDate: "2026-12-17" });
+    expect(progress.skills["alg.factor.diff-squares"]).toMatchObject({
+      attempts: 1,
+      correct: 0,
+      mastery: 0,
+      checkupResult: "gap",
+      checkupAt: "2026-12-17T11:00:00.000Z",
+    });
+
+    progress = recordCheckupEvidence(
+      progress,
+      "alg.factor.diff-squares",
+      true,
+      "2026-12-17",
+      "2026-12-17T11:05:00.000Z",
+    );
+    expect(progress.xp).toBe(0);
+    expect(progress.skills["alg.factor.diff-squares"]).toMatchObject({
+      attempts: 2,
+      correct: 1,
+      mastery: 25,
+      checkupResult: "strong",
+      checkupAt: "2026-12-17T11:05:00.000Z",
+    });
   });
 });

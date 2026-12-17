@@ -189,6 +189,41 @@ const fractionLessons: LessonDef[] = [
   ])),
 ];
 
+const algebraLessons: LessonDef[] = [
+  lesson("algebra", "polynomials-and-factoring", "01", "Polynomials & first factors", "Multiply binomials, spot special products, and factor your first quadratics.", 7, assertTen([
+    { template: "polyMultiply", format: "choice", count: 2 },
+    { template: "specialProductDiffSquares", format: "choice", count: 1 },
+    { template: "factorGcf", format: "choice", count: 2 },
+    { template: "factorMonic", format: "choice", count: 3 },
+    { template: "factorDiffSquares", format: "choice", count: 2 },
+  ])),
+  lesson("algebra", "factoring-harder-quadratics", "02", "Factoring, level two", "Tackle tougher quadratics, differences of squares, and four-term grouping.", 7, assertTen([
+    { template: "factorMonic", format: "choice", count: 3 },
+    { template: "factorDiffSquares", format: "choice", count: 1 },
+    { template: "factorDiffSquares", format: "input", count: 1 },
+    { template: "factorNonMonic", format: "choice", count: 3 },
+    { template: "factorByGrouping", format: "choice", count: 2 },
+  ])),
+  lesson("algebra", "rational-expressions-and-radicals", "03", "Rationals & radicals", "Simplify rational expressions, pull squares out of roots, and rationalize denominators.", 7, assertTen([
+    { template: "rationalSimplifyDiffSquares", format: "choice", count: 3 },
+    { template: "rationalSimplifyGcf", format: "choice", count: 2 },
+    { template: "squareRootSimplify", format: "choice", count: 2 },
+    { template: "conjugateProduct", format: "input", count: 1 },
+    { template: "rationalizeDenominator", format: "choice", count: 2 },
+  ])),
+  lesson("algebra", "limits-the-payoff", "04", "Limits: the payoff", "Watch factoring and conjugates turn 0/0 into your first calculus limits.", 8, assertTen([
+    { template: "limitDirectSubstitution", format: "choice", count: 1 },
+    { template: "limitDirectSubstitution", format: "input", count: 1 },
+    { template: "limitExpandDifferenceQuotient", format: "input", count: 1 },
+    { template: "limitFactorDiffSquares", format: "choice", count: 1 },
+    { template: "limitFactorDiffSquares", format: "input", count: 1 },
+    { template: "limitFactorTrinomial", format: "choice", count: 1 },
+    { template: "limitFactorTrinomial", format: "input", count: 1 },
+    { template: "limitByRationalizing", format: "choice", count: 1 },
+    { template: "limitByRationalizing", format: "input", count: 2 },
+  ])),
+];
+
 export const topics: TopicDef[] = [
   {
     id: "arithmetic",
@@ -290,6 +325,56 @@ export const topics: TopicDef[] = [
       mid: "#FFB59F",
     },
   },
+  {
+    id: "algebra",
+    slug: "algebra",
+    order: 3,
+    number: "03",
+    title: "Algebra bridge",
+    kicker: "Then",
+    tagline: "From factoring to your first limit.",
+    description:
+      "Bridge the gap between arithmetic and calculus. Expand and factor polynomials, simplify rational expressions and radicals, then evaluate your first limits by factoring and using conjugates.",
+    longDescription: [
+      "Most students meet limits before they are fluent with the algebra inside them. A limit like (x² − 9)/(x − 3) is not hard because of calculus—it is hard because you need to recognise a difference of squares, factor it, and cancel cleanly.",
+      "This topic builds that algebra on purpose: multiply and factor polynomials, handle rational expressions and radicals, and then use those moves to evaluate limits. Every lesson tags its questions by skill, so a missed limit can point straight back to the algebra that needs another look.",
+    ],
+    objectives: [
+      "Expand binomials and recognise special products such as a difference of squares.",
+      "Factor quadratics, including ones where the leading coefficient is not 1, and factor by grouping.",
+      "Simplify rational expressions, simplify square roots, and rationalize denominators.",
+      "Evaluate limits by direct substitution, factoring, and multiplying by a conjugate.",
+    ],
+    lessons: algebraLessons,
+    sample: {
+      prompt: "What is the limit as x → 3 of (x² − 9)/(x − 3)?",
+      work: "Factor x² − 9 as (x − 3)(x + 3). Cancel (x − 3) to get x + 3, then substitute x = 3: 3 + 3 = 6.",
+      answer: "6",
+    },
+    faqs: [
+      {
+        question: "Do I need to know calculus before starting this topic?",
+        answer:
+          "No. The final lesson introduces limits from scratch and only uses the factoring and algebra taught earlier in this topic. Think of it as a preview of why the algebra matters.",
+      },
+      {
+        question: "Why is there a whole lesson on factoring?",
+        answer:
+          "Factoring is the single biggest bottleneck between Algebra 1 and calculus. Limits, rational expressions, and later integration all assume you can spot a common factor quickly.",
+      },
+      {
+        question: "What happens if I miss a limit question?",
+        answer:
+          "You get the immediate explanation and the question comes back later, just like in every Suma lesson. The check-up can also tell you whether a missed limit traces back to factoring, simplifying, or rationalizing.",
+      },
+    ],
+    theme: {
+      accent: "#0E8A6B",
+      accentDeep: "#0A6350",
+      soft: "#D6F2E5",
+      mid: "#8FDCC2",
+    },
+  },
 ];
 
 export interface LessonWithContext {
@@ -315,6 +400,13 @@ export const ALL_LESSON_IDS: string[] = ALL_LESSONS.map((entry) => entry.lesson.
 
 export function getTopicBySlug(slug: string): TopicDef | undefined {
   return topics.find((topic) => topic.slug === slug);
+}
+
+/** The topic that must be completed before `topicSlug` opens. */
+export function getPreviousTopic(topicSlug: string): TopicDef | undefined {
+  const topic = getTopicBySlug(topicSlug);
+  if (!topic || topic.order <= 1) return undefined;
+  return topics.find((item) => item.order === topic.order - 1);
 }
 
 export function getLesson(

@@ -371,7 +371,7 @@ export function AccountPanel() {
             <ul className="mt-2.5 space-y-1.5 text-sm text-ink-soft">
               <li>· Every lesson, question generator, explanation, and comeback question</li>
               <li>· XP, daily streak, and best scores saved locally</li>
-              <li>· All 12 lessons and both topics</li>
+              <li>· All 16 lessons across Arithmetic, Fractions, and Algebra bridge</li>
             </ul>
           </div>
           <Link href="/learn" className="btn btn-primary mt-6">

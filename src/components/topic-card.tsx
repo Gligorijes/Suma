@@ -22,7 +22,13 @@ export function TopicCard({ topic }: { topic: TopicDef }) {
             style={{ color: topic.theme.accentDeep }}
             aria-hidden="true"
           >
-            {topic.slug === "fractions" ? <MathText text="3/4" /> : "+"}
+            {topic.slug === "fractions" ? (
+              <MathText text="3/4" />
+            ) : topic.slug === "algebra" ? (
+              "x²"
+            ) : (
+              "+"
+            )}
           </span>
         </div>
         <h3 className="mt-5 font-display text-[2.35rem] font-extrabold leading-none tracking-[-0.045em] text-ink sm:text-[2.65rem]">
@@ -57,7 +63,7 @@ export function TopicCard({ topic }: { topic: TopicDef }) {
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-ink/15 pt-5">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
-            6 lessons · 60 questions
+            {topic.lessons.length} lessons · {topic.lessons.length * 10} questions
           </span>
           <Link href={`/topics/${topic.slug}`} className="btn btn-secondary min-h-[2.75rem] rounded-xl px-4 py-2 text-sm">
             Explore {topic.title}

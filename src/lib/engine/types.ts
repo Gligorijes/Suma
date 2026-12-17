@@ -13,6 +13,8 @@ export interface Question {
   id: string;
   /** Template that produced this question. */
   templateId: string;
+  /** Skill this question provides evidence for. Added by the generator from the template registry. */
+  skillId?: string;
   prompt: string;
   format: QuestionFormat;
   answerKind: AnswerKind;
@@ -34,6 +36,8 @@ export type TemplateBuilder = (rng: import("./rng").Rng, format: QuestionFormat)
 
 export interface QuestionTemplate {
   id: string;
+  /** Skill graph node assessed by this template. */
+  skillId: string;
   /** Formats this template can produce. */
   formats: readonly QuestionFormat[];
   build: TemplateBuilder;

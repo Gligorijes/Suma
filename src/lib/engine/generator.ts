@@ -1,4 +1,4 @@
-import type { LessonDef } from "@/lib/courses";
+import type { LessonDef, LessonPlanItem } from "@/lib/courses";
 import { createRandomSeed, Rng } from "./rng";
 import { templates } from "./templates";
 import type { Question, QuestionDraft, QuestionFormat } from "./types";
@@ -99,11 +99,44 @@ export function generateLessonQuestions(
         ...draft,
         id: `${lesson.id}:${index}`,
         templateId: template.id,
+        skillId: template.skillId,
       }),
     );
   }
 
   return questions;
+}
+
+/** Unique skill ids touched by a lesson plan, in blueprint order. */
+export function getSkillIdsForPlan(plan: LessonPlanItem[]): string[] {
+  const seen: string[] = [];
+  for (const item of plan) {
+    const skillId = templates[item.template]?.skillId;
+    if (skillId && !seen.includes(skillId)) seen.push(skillId);
+  }
+  return seen;
+}
+
+/** Build one question from a specific template. Used by the adaptive check-up. */
+export function generateTemplateQuestion(
+  templateId: string,
+  format: QuestionFormat,
+  seed: number,
+  idPrefix = "probe",
+): Question {
+  const template = templates[templateId];
+  if (!template) throw new Error(`Unknown template "${templateId}"`);
+  if (!template.formats.includes(format)) {
+    throw new Error(`Template "${templateId}" cannot build a ${format} question`);
+  }
+  const rng = new Rng(seed);
+  const draft = template.build(rng, format);
+  return assertValidQuestion({
+    ...draft,
+    id: `${idPrefix}:${templateId}`,
+    templateId: template.id,
+    skillId: template.skillId,
+  });
 }
 
 /** A single multiple-choice question for the interactive demo on the home page. */
@@ -116,5 +149,6 @@ export function generateDemoQuestion(seed: number = createRandomSeed()): Questio
     ...draft,
     id: "demo:0",
     templateId: template.id,
+    skillId: template.skillId,
   });
 }

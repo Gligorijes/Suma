@@ -72,6 +72,8 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
   if (!topic) notFound();
 
   const totalMinutes = topic.lessons.reduce((sum, lesson) => sum + lesson.minutes, 0);
+  const lessonCountWord =
+    topic.lessons.length === 4 ? "Four" : topic.lessons.length === 6 ? "Six" : String(topic.lessons.length);
   const otherTopic = topics.find((item) => item.slug !== topic.slug);
 
   const structuredData = {
@@ -94,7 +96,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
           {
             "@type": "CourseInstance",
             courseMode: "online",
-            courseWorkload: "PT35M",
+            courseWorkload: `PT${totalMinutes}M`,
           },
         ],
         syllabusSections: topic.lessons.map((lesson) => ({
@@ -189,7 +191,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
 
               <div className="mt-7 flex flex-wrap gap-2">
                 <span className="chip bg-cream">
-                  <List size={13} aria-hidden="true" />6 lessons
+                  <List size={13} aria-hidden="true" />{topic.lessons.length} lessons
                 </span>
                 <span className="chip bg-cream">
                   <Sparkles size={13} aria-hidden="true" />10 questions each
@@ -273,10 +275,10 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
                 Lesson plan
               </p>
               <h2 className="mt-4 font-display text-4xl font-extrabold leading-[0.97] tracking-[-0.045em] text-ink sm:text-[2.8rem]">
-                Six lessons, in this order.
+                {lessonCountWord} lessons, in this order.
               </h2>
               <p className="mt-4 text-[1.02rem] leading-relaxed text-ink-soft">
-                Each lesson takes about five minutes and ends with a mixed check of what you just
+                Each lesson takes about 5–8 minutes and ends with a mixed check of what you just
                 practised. Click a lesson to jump in—or start from the top.
               </p>
             </div>

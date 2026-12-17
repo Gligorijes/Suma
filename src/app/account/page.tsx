@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 const storedItems = [
   { label: "Username", detail: "A handle you choose. Not your real name or email." },
   { label: "Password", detail: "Stored only as a salted, one-way scrypt hash." },
-  { label: "Math progress", detail: "XP, streak, lesson completions, best scores, and timestamps." },
+  {
+    label: "Math progress",
+    detail: "XP, streak, lesson completions, skill mastery, check-up verdicts, and timestamps.",
+  },
   { label: "Session", detail: "One secure cookie with a random token; expires after 30 days." },
 ];
 
@@ -89,8 +92,9 @@ export default function AccountPage() {
                   No account? No problem.
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                  All 12 lessons, XP, and your streak work exactly the same. Progress is saved in
-                  this browser&apos;s local storage under one small key.
+                  All 16 lessons across three topics, XP, skill mastery, and your streak work
+                  exactly the same. Progress is saved in this browser&apos;s local storage under one
+                  small key.
                 </p>
                 <Link href="/learn" className="btn btn-secondary mt-4 min-h-[2.75rem] px-4 py-2 text-sm">
                   Open course map

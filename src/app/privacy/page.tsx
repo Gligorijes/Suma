@@ -129,7 +129,7 @@ export default function PrivacyPage() {
                     {[
                       "Your username (not your real name or email).",
                       "A salted scrypt hash of your password—never the password itself.",
-                      "Your math progress: XP, streak, lesson completions, best scores, and timestamps.",
+                      "Your math progress: XP, streak, lesson completions, best scores, skill mastery, check-up verdicts, and timestamps.",
                       "A session record containing a hash of a random token, linked to your user id and an expiry date (30 days).",
                     ].map((item) => (
                       <li key={item} className="flex items-start gap-2.5">

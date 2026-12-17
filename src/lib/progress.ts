@@ -1,12 +1,14 @@
 import {
   ALL_LESSONS,
   ALL_LESSON_IDS,
+  getPreviousTopic,
   getTopicBySlug,
   lessonHref,
   type LessonDef,
   type LessonWithContext,
   type TopicDef,
 } from "@/lib/courses";
+import { SKILL_IDS, type CheckupResult } from "@/lib/skills";
 
 export const STORAGE_KEY = "suma.progress.v1";
 export const EPOCH = "1970-01-01T00:00:00.000Z";
@@ -25,19 +27,43 @@ export interface StreakState {
   lastActiveDate: string | null;
 }
 
+export interface SkillProgress {
+  attempts: number;
+  correct: number;
+  /** 0..100 evidence score. Three first-try correct answers reach "strong". */
+  mastery: number;
+  lastPracticedAt: string | null;
+  /** Latest adaptive check-up verdict, if this skill has been probed. */
+  checkupResult: CheckupResult | null;
+  checkupAt: string | null;
+}
+
 export interface Progress {
   version: 1;
   xp: number;
   streak: StreakState;
   lessons: Record<string, LessonProgress>;
+  skills: Record<string, SkillProgress>;
   updatedAt: string;
 }
+
+export type SkillEvidenceSource = "lesson" | "checkup";
+
+export const EMPTY_SKILL_PROGRESS: SkillProgress = {
+  attempts: 0,
+  correct: 0,
+  mastery: 0,
+  lastPracticedAt: null,
+  checkupResult: null,
+  checkupAt: null,
+};
 
 export const EMPTY_PROGRESS: Progress = {
   version: 1,
   xp: 0,
   streak: { current: 0, best: 0, lastActiveDate: null },
   lessons: {},
+  skills: {},
   updatedAt: EPOCH,
 };
 
@@ -47,6 +73,7 @@ export function createEmptyProgress(): Progress {
     xp: 0,
     streak: { current: 0, best: 0, lastActiveDate: null },
     lessons: {},
+    skills: {},
     updatedAt: EPOCH,
   };
 }
@@ -155,6 +182,71 @@ export function completeLesson(
   };
 }
 
+export const SKILL_FIRST_TRY_GAIN = 25;
+export const SKILL_RETRY_GAIN = 12;
+export const SKILL_MISS_LOSS = 20;
+
+/**
+ * Add evidence about one skill. Lesson answers move the mastery score gently
+ * (+25 first-try correct, +12 for fixing a comeback, −20 for a miss). Answers
+ * inside the adaptive check-up also stamp `checkupResult`, which is what the
+ * check-up summary reads.
+ */
+export function applySkillEvidence(
+  progress: Progress,
+  skillId: string,
+  correct: boolean,
+  firstTry: boolean,
+  source: SkillEvidenceSource,
+  nowIso: string = new Date().toISOString(),
+): Progress {
+  if (!SKILL_IDS.has(skillId)) return progress;
+  const previous = progress.skills[skillId] ?? EMPTY_SKILL_PROGRESS;
+  const delta = correct ? (firstTry ? SKILL_FIRST_TRY_GAIN : SKILL_RETRY_GAIN) : -SKILL_MISS_LOSS;
+  const nextSkill: SkillProgress = {
+    attempts: Math.min(100_000, previous.attempts + 1),
+    correct: Math.min(100_000, previous.correct + (correct ? 1 : 0)),
+    mastery: Math.min(100, Math.max(0, previous.mastery + delta)),
+    lastPracticedAt: nowIso,
+    checkupResult: source === "checkup" ? (correct ? "strong" : "gap") : previous.checkupResult,
+    checkupAt: source === "checkup" ? nowIso : previous.checkupAt,
+  };
+  return {
+    ...progress,
+    skills: { ...progress.skills, [skillId]: nextSkill },
+    updatedAt: nowIso,
+  };
+}
+
+/** Practice plus skill evidence in one pure step (used for lesson answers). */
+export function recordAnswerWithEvidence(
+  progress: Progress,
+  xpGained: number,
+  today: string,
+  skillId: string | null | undefined,
+  correct: boolean,
+  firstTry: boolean,
+  nowIso: string = new Date().toISOString(),
+): Progress {
+  let next = recordPractice(progress, xpGained, today, nowIso);
+  if (skillId) {
+    next = applySkillEvidence(next, skillId, correct, firstTry, "lesson", nowIso);
+  }
+  return next;
+}
+
+/** Check-up answers count as daily practice (streak) but do not award XP. */
+export function recordCheckupEvidence(
+  progress: Progress,
+  skillId: string,
+  correct: boolean,
+  today: string,
+  nowIso: string = new Date().toISOString(),
+): Progress {
+  const withStreak = recordPractice(progress, 0, today, nowIso);
+  return applySkillEvidence(withStreak, skillId, correct, true, "checkup", nowIso);
+}
+
 /* ------------------------------------------------------------------ */
 /* Validation and merging                                              */
 /* ------------------------------------------------------------------ */
@@ -209,12 +301,32 @@ export function sanitizeProgress(raw: unknown): Progress {
     }
   }
 
+  const skills: Record<string, SkillProgress> = {};
+  if (isRecord(raw.skills)) {
+    for (const [skillId, value] of Object.entries(raw.skills)) {
+      if (!SKILL_IDS.has(skillId) || !isRecord(value)) continue;
+      const attempts = clampInt(value.attempts, 0, 100_000);
+      skills[skillId] = {
+        attempts,
+        correct: Math.min(attempts, clampInt(value.correct, 0, 100_000)),
+        mastery: clampInt(value.mastery, 0, 100),
+        lastPracticedAt: validIsoOrNull(value.lastPracticedAt),
+        checkupResult:
+          value.checkupResult === "strong" || value.checkupResult === "gap"
+            ? value.checkupResult
+            : null,
+        checkupAt: validIsoOrNull(value.checkupAt),
+      };
+    }
+  }
+
   const updatedAt = validIsoOrNull(raw.updatedAt) ?? EPOCH;
   return {
     version: 1,
     xp: clampInt(raw.xp, 0, MAX_XP),
     streak,
     lessons,
+    skills,
     updatedAt,
   };
 }
@@ -245,6 +357,40 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     };
   }
 
+  const skills: Record<string, SkillProgress> = {};
+  const skillIds = new Set([...Object.keys(local.skills), ...Object.keys(remote.skills)]);
+  for (const id of skillIds) {
+    const a = local.skills[id];
+    const b = remote.skills[id];
+    if (!a && !b) continue;
+    if (!a) {
+      skills[id] = b;
+      continue;
+    }
+    if (!b) {
+      skills[id] = a;
+      continue;
+    }
+    const lastPracticedAt =
+      (a.lastPracticedAt ?? "") >= (b.lastPracticedAt ?? "")
+        ? a.lastPracticedAt
+        : b.lastPracticedAt;
+    const aCheckup = a.checkupAt ?? "";
+    const bCheckup = b.checkupAt ?? "";
+    const latestCheckup = aCheckup >= bCheckup ? a : b;
+    skills[id] = {
+      attempts: Math.max(a.attempts, b.attempts),
+      correct: Math.max(a.correct, b.correct),
+      mastery: Math.max(a.mastery, b.mastery),
+      lastPracticedAt,
+      checkupResult:
+        aCheckup || bCheckup
+          ? latestCheckup.checkupResult
+          : (a.checkupResult ?? b.checkupResult),
+      checkupAt: latestCheckup.checkupAt,
+    };
+  }
+
   const best = Math.max(local.streak.best, remote.streak.best, local.streak.current, remote.streak.current);
   let streak: StreakState;
   const localDay = local.streak.lastActiveDate;
@@ -265,6 +411,7 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     xp: Math.max(local.xp, remote.xp),
     streak,
     lessons,
+    skills,
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   };
 }
@@ -273,12 +420,15 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
 export function progressFingerprint(progress: Progress): string {
   const lessonIds = Object.keys(progress.lessons).sort();
   const lessons = lessonIds.map((id) => [id, progress.lessons[id]]);
+  const skillIds = Object.keys(progress.skills).sort();
+  const skills = skillIds.map((id) => [id, progress.skills[id]]);
   return JSON.stringify([
     progress.xp,
     progress.streak.current,
     progress.streak.best,
     progress.streak.lastActiveDate,
     lessons,
+    skills,
   ]);
 }
 
@@ -369,12 +519,13 @@ export function getTopicAction(progress: Progress, topicSlug: string): TopicActi
 
   if (!firstStatus.unlocked && firstStatus.requiredEntry) {
     const required = firstStatus.requiredEntry;
+    const blockingTopic = getPreviousTopic(topicSlug) ?? required.topic;
     return {
       kind: "locked",
       label: `Continue ${required.topic.title}`,
       href: lessonHref(required.topic.slug, required.lesson.slug),
-      note: `Unlocks after you finish ${required.topic.title}`,
-      lockedByTopic: required.topic,
+      note: `Unlocks after you finish ${blockingTopic.title}`,
+      lockedByTopic: blockingTopic,
     };
   }
 

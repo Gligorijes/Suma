@@ -18,7 +18,8 @@ import {
   effectiveStreak,
   mergeProgress,
   progressFingerprint,
-  recordPractice,
+  recordAnswerWithEvidence,
+  recordCheckupEvidence,
   sanitizeProgress,
   toDayKey,
   type Progress,
@@ -43,7 +44,13 @@ interface AppContextValue {
   accountAvailable: boolean | null;
   syncStatus: SyncStatus;
   today: string;
-  recordAnswer: (xpGained: number) => void;
+  /** Record a lesson answer: XP, streak, and (when tagged) skill evidence. */
+  recordAnswer: (
+    xpGained: number,
+    evidence?: { skillId?: string | null; correct: boolean; firstTry: boolean },
+  ) => void;
+  /** Record a check-up probe: updates skill evidence and the daily streak, with no XP. */
+  recordSkillCheck: (skillId: string, correct: boolean) => void;
   markLessonComplete: (lessonId: string, accuracy: number) => void;
   registerAccount: (username: string, password: string) => Promise<AccountResult>;
   loginAccount: (username: string, password: string) => Promise<AccountResult>;
@@ -295,9 +302,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const recordAnswer = useCallback(
-    (xpGained: number) => {
+    (
+      xpGained: number,
+      evidence?: { skillId?: string | null; correct: boolean; firstTry: boolean },
+    ) => {
       const now = new Date();
-      commitProgress(recordPractice(progressRef.current, xpGained, toDayKey(now), now.toISOString()));
+      commitProgress(
+        recordAnswerWithEvidence(
+          progressRef.current,
+          xpGained,
+          toDayKey(now),
+          evidence?.skillId,
+          evidence?.correct ?? false,
+          evidence?.firstTry ?? false,
+          now.toISOString(),
+        ),
+      );
+      scheduleSyncRef.current();
+    },
+    [commitProgress],
+  );
+
+  const recordSkillCheck = useCallback(
+    (skillId: string, correct: boolean) => {
+      const now = new Date();
+      commitProgress(
+        recordCheckupEvidence(
+          progressRef.current,
+          skillId,
+          correct,
+          toDayKey(now),
+          now.toISOString(),
+        ),
+      );
       scheduleSyncRef.current();
     },
     [commitProgress],
@@ -455,6 +492,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       syncStatus,
       today,
       recordAnswer,
+      recordSkillCheck,
       markLessonComplete,
       registerAccount,
       loginAccount,
@@ -469,6 +507,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       syncStatus,
       today,
       recordAnswer,
+      recordSkillCheck,
       markLessonComplete,
       registerAccount,
       loginAccount,

@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { ALL_LESSON_IDS } from "@/lib/courses";
 import { MAX_XP, isValidDayKey } from "@/lib/progress";
+import { SKILL_IDS } from "@/lib/skills";
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -50,6 +51,17 @@ const streakSchema = z
   })
   .strict();
 
+const skillProgressSchema = z
+  .object({
+    attempts: z.number().int().min(0).max(100_000),
+    correct: z.number().int().min(0).max(100_000),
+    mastery: z.number().int().min(0).max(100),
+    lastPracticedAt: timestampSchema.nullable(),
+    checkupResult: z.enum(["strong", "gap"]).nullable(),
+    checkupAt: timestampSchema.nullable(),
+  })
+  .strict();
+
 export const progressSchema = z
   .object({
     version: z.literal(1),
@@ -60,6 +72,12 @@ export const progressSchema = z
       .refine(
         (lessons) => Object.keys(lessons).every((id) => validLessonIds.has(id)),
         "Unknown lesson id.",
+      ),
+    skills: z
+      .record(z.string().max(64), skillProgressSchema)
+      .refine(
+        (skills) => Object.keys(skills).every((id) => SKILL_IDS.has(id)),
+        "Unknown skill id.",
       ),
     updatedAt: timestampSchema,
   })

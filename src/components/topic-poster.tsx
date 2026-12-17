@@ -13,6 +13,7 @@ const operations = [
 /** Decorative, server-rendered topic artwork used on public topic pages. */
 export function TopicPoster({ topic }: { topic: TopicDef }) {
   const isFractions = topic.slug === "fractions";
+  const isAlgebra = topic.slug === "algebra";
 
   return (
     <div
@@ -32,7 +33,13 @@ export function TopicPoster({ topic }: { topic: TopicDef }) {
       <div className="hard-lg relative rotate-[1.2deg] rounded-[2rem] border-2 border-ink bg-cream p-5 sm:p-6">
         <div
           className="tape -left-4 -top-4 -rotate-6"
-          style={{ background: isFractions ? "var(--color-coral)" : "var(--color-sun)" }}
+          style={{
+            background: isFractions
+              ? "var(--color-coral)"
+              : isAlgebra
+                ? "var(--color-lilac)"
+                : "var(--color-sun)",
+          }}
           aria-hidden="true"
         />
 
@@ -85,6 +92,51 @@ export function TopicPoster({ topic }: { topic: TopicDef }) {
             </div>
             <p className="mt-4 text-center font-display text-sm font-semibold text-ink-soft">
               Different numbers. Same amount.
+            </p>
+          </>
+        ) : isAlgebra ? (
+          <>
+            <div
+              className="mt-5 rounded-[1.5rem] border-2 border-ink p-5 sm:p-6"
+              style={{ backgroundColor: topic.theme.soft }}
+            >
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                Calculus preview · 23.1
+              </p>
+              <p className="mt-3 font-display text-[1.6rem] font-extrabold leading-tight tracking-[-0.02em] text-ink">
+                lim<sub className="text-[0.6em]">x→3</sub> (x² − 9)/(x − 3)
+              </p>
+              <div className="mt-4 space-y-2 font-mono text-[11px] font-semibold">
+                <div className="hard-sm flex items-center justify-between gap-2 rounded-xl border-2 border-ink bg-cream px-3 py-2">
+                  <span className="text-ink-soft">1 · factor</span>
+                  <span>(x − 3)(x + 3)</span>
+                </div>
+                <div className="hard-sm flex items-center justify-between gap-2 rounded-xl border-2 border-ink bg-cream px-3 py-2">
+                  <span className="text-ink-soft">2 · cancel</span>
+                  <span>x + 3</span>
+                </div>
+                <div className="hard-sm flex items-center justify-between gap-2 rounded-xl border-2 border-ink bg-ink px-3 py-2 text-cream">
+                  <span className="text-cream/65">3 · substitute</span>
+                  <span className="font-display text-base font-extrabold text-sun">= 6</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { value: "x² − 9", tone: "bg-cream" },
+                { value: "a ≠ 1", tone: "bg-coral-soft" },
+                { value: "0/0", tone: "bg-sun" },
+              ].map((item) => (
+                <div
+                  key={item.value}
+                  className={`hard-sm flex h-14 items-center justify-center rounded-2xl border-2 border-ink font-display text-[1.05rem] font-extrabold ${item.tone}`}
+                >
+                  {item.value}
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center font-display text-sm font-semibold text-ink-soft">
+              The algebra unlocks the limit.
             </p>
           </>
         ) : (

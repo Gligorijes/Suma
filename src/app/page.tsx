@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 };
 
 const stats = [
-  { value: "12", label: "short lessons" },
-  { value: "10", label: "questions per lesson" },
+  { value: "16", label: "short lessons" },
+  { value: "28", label: "skills in the graph" },
   { value: "∞", label: "retries, no lives" },
   { value: "0", label: "ads, paywalls, limits" },
 ];
@@ -74,8 +74,6 @@ const steps = [
 ];
 
 export default function HomePage() {
-  const [arithmetic, fractions] = topics;
-
   return (
     <main className="overflow-hidden">
       {/* Hero */}
@@ -116,9 +114,9 @@ export default function HomePage() {
               with it.
             </h1>
             <p className="mt-7 max-w-xl text-[1.08rem] leading-relaxed text-ink-soft sm:text-[1.17rem]">
-              Short, game-like lessons in arithmetic and fractions. Ten questions at a time,
-              explained simply—and whenever you slip up, that question comes back until it
-              sticks.
+              Short, game-like lessons in arithmetic, fractions, and the algebra that unlocks
+              limits. Ten questions at a time, explained simply—and whenever you slip up, that
+              question comes back until it sticks.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -130,7 +128,7 @@ export default function HomePage() {
             </div>
 
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-ink-soft">
-              {["No ads, ever", "No paywall or lives", "Progress saved in your browser"].map((item) => (
+              {["No ads, ever", "No paywall or lives", "Skill map + check-up built in"].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <span className="grid h-5 w-5 place-items-center rounded-full border-[1.5px] border-ink bg-mint-soft">
                     <Check size={11} strokeWidth={3} aria-hidden="true" />
@@ -268,15 +266,27 @@ export default function HomePage() {
               <p className="mt-3.5 max-w-xl leading-relaxed text-ink/80">
                 Start instantly—your XP, streak, and unlocked lessons are saved right in this
                 browser. Want them on your phone and laptop too? Add a username and password.
-                No email, no phone number, no third-party trackers.
+                No email, no phone number, no third-party trackers. And when a limit slips, the{" "}
+                <strong className="font-semibold text-ink">skill map</strong> and{" "}
+                <strong className="font-semibold text-ink">check-up</strong> trace it to the exact
+                prerequisite that needs another look.
               </p>
-              <Link
-                href="/account"
-                className="mt-6 inline-flex w-fit items-center gap-1.5 font-display text-[0.98rem] font-bold text-ink underline decoration-2 underline-offset-4 hover:text-cobalt-deep"
-              >
-                How optional sync works
-                <ArrowUpRight size={17} strokeWidth={2.5} aria-hidden="true" />
-              </Link>
+              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
+                <Link
+                  href="/skills"
+                  className="inline-flex w-fit items-center gap-1.5 font-display text-[0.98rem] font-bold text-ink underline decoration-2 underline-offset-4 hover:text-cobalt-deep"
+                >
+                  Explore the skill map
+                  <ArrowUpRight size={17} strokeWidth={2.5} aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/checkup"
+                  className="inline-flex w-fit items-center gap-1.5 font-display text-[0.98rem] font-bold text-ink underline decoration-2 underline-offset-4 hover:text-cobalt-deep"
+                >
+                  Take the limits check-up
+                  <ArrowUpRight size={17} strokeWidth={2.5} aria-hidden="true" />
+                </Link>
+              </div>
             </article>
           </div>
         </div>
@@ -292,13 +302,14 @@ export default function HomePage() {
                 The courses
               </p>
               <h2 className="mt-4 font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-5xl">
-                Start with the basics.
+                Start with numbers.
                 <br />
-                Then fractions.
+                Get to limits.
               </h2>
               <p className="mt-5 text-lg leading-relaxed text-ink-soft">
-                Two focused topics, six lessons each. Topics and lessons unlock in order, so each
-                step builds on the one before it.
+                Three focused topics, sixteen lessons total. Arithmetic, then fractions, then the
+                algebra bridge that leads to your first calculus limits. Topics and lessons unlock
+                in order, so each step builds on the one before it.
               </p>
             </div>
             <Link
@@ -310,17 +321,18 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-11 grid items-stretch gap-7 md:grid-cols-2">
-            <TopicCard topic={arithmetic} />
-            <TopicCard topic={fractions} />
+          <div className="mt-11 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {topics.map((topic) => (
+              <TopicCard key={topic.id} topic={topic} />
+            ))}
           </div>
 
-          <p className="mt-7 flex max-w-2xl items-start gap-2.5 text-sm leading-relaxed text-ink-soft">
+          <p className="mt-7 flex max-w-3xl items-start gap-2.5 text-sm leading-relaxed text-ink-soft">
             <Sparkles size={16} className="mt-0.5 shrink-0 text-coral" aria-hidden="true" />
             <span>
-              Fractions unlocks once you finish Arithmetic. Inside each topic, the next lesson
-              opens as soon as you complete the one before it. Completed lessons are always
-              yours to replay.
+              Fractions unlocks once you finish Arithmetic, and Algebra bridge unlocks once you
+              finish Fractions. Inside each topic, the next lesson opens as soon as you complete
+              the one before it. Completed lessons are always yours to replay.
             </span>
           </p>
         </div>

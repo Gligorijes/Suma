@@ -3,9 +3,12 @@ import { Logo } from "@/components/logo";
 
 const exploreLinks = [
   { href: "/learn", label: "Course map" },
+  { href: "/skills", label: "Skill map" },
+  { href: "/checkup", label: "Limits check-up" },
   { href: "/topics", label: "All topics" },
   { href: "/topics/arithmetic", label: "Arithmetic" },
   { href: "/topics/fractions", label: "Fractions" },
+  { href: "/topics/algebra", label: "Algebra bridge" },
 ];
 
 const moreLinks = [
