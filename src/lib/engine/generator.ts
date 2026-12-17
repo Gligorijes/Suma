@@ -24,6 +24,14 @@ export function assertValidQuestion(question: Question): Question {
   if (!question.prompt.trim()) throw new Error(`Question ${question.id} has no prompt`);
   if (!question.explanation.trim()) throw new Error(`Question ${question.id} has no explanation`);
   if (!question.answer.trim()) throw new Error(`Question ${question.id} has no answer`);
+  if (question.steps) {
+    if (question.steps.length < 2) {
+      throw new Error(`Question ${question.id} must have at least two steps when steps are provided`);
+    }
+    if (question.steps.some((step) => !step.trim())) {
+      throw new Error(`Question ${question.id} has an empty step`);
+    }
+  }
 
   if (question.format === "choice") {
     if (question.answerKind !== "choice") {

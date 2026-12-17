@@ -146,6 +146,15 @@ Arithmetic (6) → Fractions (6) → Decimals & percents (4) → Pre-Algebra (5)
 
 Inside a topic, each lesson unlocks when the previous lesson is complete. A topic unlocks when the previous topic is complete. Since v3, a topic a learner has already started stays unlocked even if a later release inserts new topics before it, so existing progress is never re-locked.
 
+## Procedures first: method briefings and step-by-step solutions
+
+As the curriculum moves from number fluency into procedures—linear equations, factoring, rationalizing, completing the square, the quadratic formula—the app shows the full procedure instead of only a one-line correction.
+
+- **Method briefing before practice.** Every one of the 28 lessons opens with a worked method from [`src/lib/methods.ts`](../src/lib/methods.ts): the big idea, a numbered recipe, a fully worked example with a note on each line, a final answer, and a "watch out" for the most common slip. It is shown before question 1, can be skipped, and can be reopened at any time during practice from the book icon in the lesson bar. Reading it does not affect XP or progress.
+- **Step-by-step solutions after every answer.** All 59 question templates in the four detailed topics (Decimals & percents 14, Pre-Algebra 19, Algebra bridge 17, Quadratics 9) return a numbered `steps` array computed from the same generated numbers as the question. After a learner answers, the full solution appears under the question (the player scrolls it into view above the feedback bar), while the bar keeps the short takeaway and correct answer. Arithmetic and Fractions templates (43) keep the quick one-line feedback so those drills stay fast.
+- **Tests keep both honest.** `methods.test.ts` verifies every lesson has a complete method and that Algebra bridge and Quadratics carry 4+ steps and 4+ worked lines; the engine test verifies every question generated from the detailed topics across seeds has at least two non-empty steps.
+- **When a new procedural topic is added**, it should follow the same pattern: a method briefing in `methods.ts`, `steps` on each new template, and a test oracle on both.
+
 ## Rules for expanding the graph
 
 1. **One skill = one 5–10 minute mastery unit.** A clear "I can…" statement, 3–6 question families, and repeated evidence across sessions. Split anything that needs more than 15 minutes or three distinct procedures; merge skills that always unlock and practise together.

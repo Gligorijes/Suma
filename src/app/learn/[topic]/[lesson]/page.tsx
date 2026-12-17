@@ -40,5 +40,5 @@ export default async function LessonPage({
   const context = getLesson(topicSlug, lessonSlug);
   if (!context) notFound();
 
-  return <LessonPlayer lessonId={context.lesson.id} />;
+  return <LessonPlayer key={context.lesson.id} lessonId={context.lesson.id} />;
 }

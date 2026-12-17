@@ -57,6 +57,7 @@ interface NumberQuestionOptions {
   prompt: string;
   answer: number;
   explanation: string;
+  steps?: string[];
   distractors: number[];
   visual?: FractionVisual;
   /** When true, negative answers/distractors are allowed and typed input uses a text keyboard. */
@@ -77,6 +78,7 @@ function numberQuestion(
       answer: String(options.answer),
       options: makeNumberChoiceOptions(options.answer, options.distractors, rng, allowNegative),
       explanation: options.explanation,
+      steps: options.steps,
       visual: options.visual,
     };
   }
@@ -86,6 +88,7 @@ function numberQuestion(
     answerKind: "integer",
     answer: String(options.answer),
     explanation: options.explanation,
+    steps: options.steps,
     visual: options.visual,
     inputMode: allowNegative ? "text" : "numeric",
     placeholder: allowNegative ? "-7" : "42",
@@ -141,6 +144,7 @@ interface FractionQuestionOptions {
   /** Text shown as the answer. Defaults to the reduced canonical fraction. */
   answerText?: string;
   explanation: string;
+  steps?: string[];
   distractors: Fraction[];
   visual?: FractionVisual;
   requireSimplified?: boolean;
@@ -160,6 +164,7 @@ function fractionQuestion(
       answer: answerText,
       options: makeFractionChoiceOptions(options.answer, answerText, options.distractors, rng),
       explanation: options.explanation,
+      steps: options.steps,
       visual: options.visual,
     };
   }
@@ -169,6 +174,7 @@ function fractionQuestion(
     answerKind: "fraction",
     answer: answerText,
     explanation: options.explanation,
+    steps: options.steps,
     visual: options.visual,
     inputMode: "text",
     placeholder: "3/4",
@@ -1011,6 +1017,11 @@ function signedText(value: number): string {
   return value < 0 ? `−${Math.abs(value)}` : String(value);
 }
 
+/** Wrap a negative number in brackets for worked steps; leave zero and positives bare. */
+function paren(value: number): string {
+  return value < 0 ? `(${signedText(value)})` : String(value);
+}
+
 function formatLinearFactor(a: number, b: number, variable = "x"): string {
   const xTerm = a === 1 ? variable : a === -1 ? `−${variable}` : `${a}${variable}`;
   if (b === 0) return `(${xTerm})`;
@@ -1125,6 +1136,12 @@ const polyMultiply: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Use FOIL: x · x = x², the outer and inner terms give ${a}x + ${b}x = ${a + b}x, and ${a} × ${b} = ${a * b}. The expanded form is ${answer}.`,
+    steps: [
+      "Use FOIL: multiply each term in the first bracket by each term in the second.",
+      `First and last: x · x = x² and ${a} · ${b} = ${a * b}.`,
+      `Outer and inner: ${a}x + ${b}x = ${a + b}x.`,
+      `Combine the terms: (x + ${a})(x + ${b}) = ${answer}.`,
+    ],
   };
 };
 
@@ -1148,6 +1165,12 @@ const specialProductDiffSquares: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `This is a difference of squares: (x + a)(x − a) = x² − a². With a = ${a}, the middle terms +${a}x and −${a}x cancel, leaving ${answer}.`,
+    steps: [
+      `Recognise the pattern (x + a)(x − a): the two brackets are identical except for the sign.`,
+      `The outer and inner terms cancel: +${a}x − ${a}x = 0.`,
+      `Multiply the first and last terms: x · x = x² and ${a} · (−${a}) = −${a * a}.`,
+      `So (x + ${a})(x − ${a}) = ${answer}.`,
+    ],
   };
 };
 
@@ -1165,6 +1188,12 @@ const conjugateProduct: TemplateBuilder = (rng, format) => {
     prompt: `What is (√${a} − ${b})(√${a} + ${b})?`,
     answer,
     explanation: `This is a difference of squares: (√${a})² − ${b}² = ${a} − ${b * b} = ${answer}. The cross terms cancel.`,
+    steps: [
+      `This has the pattern (√a − b)(√a + b), a difference of squares.`,
+      `The cross terms cancel, leaving (√${a})² − ${b}².`,
+      `Square each part: (√${a})² = ${a} and ${b}² = ${b * b}.`,
+      `Subtract: ${a} − ${b * b} = ${answer}.`,
+    ],
     distractors: [a + b * b, a - b, b * b, a + b, answer + b, a],
   });
 };
@@ -1199,6 +1228,12 @@ const factorGcf: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Both terms share ${g} and at least one x. Factor out ${g}x: ${bigA}x² ÷ ${g}x = ${m}x and ${bigB}x ÷ ${g}x = ${n}. So ${bigA}x² + ${bigB}x = ${answer}.`,
+    steps: [
+      `Find the greatest common factor of the numbers ${bigA} and ${bigB}: it is ${g}.`,
+      `Both terms also contain x, so the full GCF is ${g}x.`,
+      `Divide each term by ${g}x: ${bigA}x² ÷ ${g}x = ${m}x and ${bigB}x ÷ ${g}x = ${n}.`,
+      `Write the GCF in front of the leftover terms: ${answer}.`,
+    ],
   };
 };
 
@@ -1253,6 +1288,12 @@ const factorMonic: TemplateBuilder = (rng) => {
     answer,
     options,
     explanation: `We need two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}. Those numbers are ${signedText(s1)} and ${signedText(s2)}, so ${formatQuadratic(1, b, c)} = ${answer}. Check by expanding.`,
+    steps: [
+      `Look for two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}.`,
+      `Test factor pairs: ${signedText(s1)} and ${signedText(s2)} work because ${paren(s1)} × ${paren(s2)} = ${signedText(c)} and ${paren(s1)} + ${paren(s2)} = ${signedText(b)}.`,
+      `Write the factored form: ${formatQuadratic(1, b, c)} = ${answer}.`,
+      `Check by expanding: the x-term is ${signedText(b)}x and the constant is ${signedText(c)}.`,
+    ],
   };
 };
 
@@ -1263,6 +1304,11 @@ const factorDiffSquares: TemplateBuilder = (rng, format) => {
       prompt: `${formatQuadratic(1, 0, -(a * a))} = (x − ${a})(x + ?). What number goes in the box?`,
       answer: a,
       explanation: `A difference of squares factors as x² − a² = (x − a)(x + a). Since ${a}² = ${a * a}, the missing number is ${a}.`,
+      steps: [
+        `A difference of squares follows the pattern x² − a² = (x − a)(x + a).`,
+        `Match the constant: the missing number squared must give ${a * a}, and ${a}² = ${a * a}.`,
+        `So the missing number is ${a}: ${formatQuadratic(1, 0, -(a * a))} = (x − ${a})(x + ${a}).`,
+      ],
       distractors: [a * a, 2 * a, a + 1, Math.max(1, a - 1), a * 2],
     });
   }
@@ -1285,6 +1331,12 @@ const factorDiffSquares: TemplateBuilder = (rng, format) => {
     answer,
     options,
     explanation: `This is a difference of squares: x² − a² = (x − a)(x + a). Here a = ${a}, so ${formatQuadratic(1, 0, -(a * a))} = ${answer}. The middle terms cancel when you expand.`,
+    steps: [
+      `Check for the difference-of-squares pattern: x² and ${a * a} are both perfect squares, with a minus sign between them.`,
+      `Write x² − a² = (x − a)(x + a) with a = ${a}.`,
+      `The factored form is ${answer}.`,
+      `Check: the middle terms −${a}x + ${a}x cancel, leaving ${formatQuadratic(1, 0, -(a * a))}.`,
+    ],
   };
 };
 
@@ -1335,6 +1387,13 @@ const factorNonMonic: TemplateBuilder = (rng) => {
     answer,
     options,
     explanation: `Use the AC method. Multiply a · c = ${bigA} × ${bigC} = ${bigA * bigC}. Find two numbers that multiply to ${bigA * bigC} and add to ${bigB}: ${p * s} and ${q * r}. Split the middle term and group: ${bigA}x² + ${p * s}x + ${q * r}x + ${bigC} = ${p}x(${formatLinearFactor(r, s)}) + ${q}(${formatLinearFactor(r, s)}) = ${answer}.`,
+    steps: [
+      `Use the AC method: multiply a · c = ${bigA} × ${bigC} = ${bigA * bigC}.`,
+      `Find two numbers that multiply to ${bigA * bigC} and add to ${bigB}: ${p * s} and ${q * r}.`,
+      `Split the middle term: ${bigA}x² + ${p * s}x + ${q * r}x + ${bigC}.`,
+      `Group and factor: ${p}x${formatLinearFactor(r, s)} + ${q}${formatLinearFactor(r, s)} = ${formatLinearFactor(p, q)}${formatLinearFactor(r, s)}.`,
+      `So the factored form is ${answer}.`,
+    ],
   };
 };
 
@@ -1366,6 +1425,12 @@ const factorByGrouping: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Group the first two terms and the last two: x(y + ${a}) + ${b}(y + ${a}). Both groups share (y + ${a}), so the factored form is ${answer}.`,
+    steps: [
+      `Split the expression into two pairs: (xy + ${a}x) + (${b}y + ${a * b}).`,
+      `Pull the common factor out of each pair: x(y + ${a}) + ${b}(y + ${a}).`,
+      `Both groups now share (y + ${a}). Factor it out: ${answer}.`,
+      `Check: expanding gives xy + ${a}x + ${b}y + ${a * b}.`,
+    ],
   };
 };
 
@@ -1394,6 +1459,12 @@ const rationalSimplifyDiffSquares: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Factor the numerator as a difference of squares: x² − ${a * a} = (x − ${a})(x + ${a}). Cancel the common factor (x ${minusDenominator ? "−" : "+"} ${a}): the simplified expression is ${answer}, for x ≠ ${signedText(excluded)}.`,
+    steps: [
+      `Factor the numerator as a difference of squares: x² − ${a * a} = (x − ${a})(x + ${a}).`,
+      `The denominator is x ${minusDenominator ? "−" : "+"} ${a}, which matches one factor exactly.`,
+      `Cancel the common factor (x ${minusDenominator ? "−" : "+"} ${a}); note x ≠ ${signedText(excluded)}.`,
+      `The simplified expression is ${answer}.`,
+    ],
   };
 };
 
@@ -1420,6 +1491,12 @@ const rationalSimplifyGcf: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Divide each term by ${k}x: ${k * m}x² ÷ ${k}x = ${m}x and ${k * n}x ÷ ${k}x = ${n}. The simplified expression is ${answer}, for x ≠ 0.`,
+    steps: [
+      `Factor ${k}x out of the numerator: ${k * m}x² + ${k * n}x = ${k}x(${m}x + ${n}).`,
+      `The fraction becomes ${k}x(${m}x + ${n}) / (${k}x).`,
+      `Cancel the common factor ${k}x (for x ≠ 0).`,
+      `The simplified expression is ${answer}.`,
+    ],
   };
 };
 
@@ -1446,6 +1523,12 @@ const squareRootSimplify: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Look for the largest perfect-square factor: ${radicand} = ${k * k} × ${b}. Then √${radicand} = √${k * k} × √${b} = ${answer}.`,
+    steps: [
+      `Look for the largest perfect-square factor of ${radicand}: ${radicand} = ${k * k} × ${b}.`,
+      `Split the radical: √${radicand} = √${k * k} × √${b}.`,
+      `Take the square root of the perfect square: √${k * k} = ${k}.`,
+      `So √${radicand} = ${answer}.`,
+    ],
   };
 };
 
@@ -1455,6 +1538,7 @@ const rationalizeDenominator: TemplateBuilder = (rng) => {
   let prompt: string;
   let answer: string;
   let explanation: string;
+  let steps: string[];
   let distractors: string[];
 
   if (variant === 0) {
@@ -1462,6 +1546,11 @@ const rationalizeDenominator: TemplateBuilder = (rng) => {
     answer = `√${b}/${b}`;
     distractors = [`1/${b}`, `√${b}`, `${b}/√${b}`, `√${b}/${b + 1}`, `${b}/${b}`];
     explanation = `Multiply top and bottom by √${b}: (1 × √${b})/(√${b} × √${b}) = √${b}/${b}.`;
+    steps = [
+      `Multiply top and bottom by √${b} so the denominator becomes a whole number.`,
+      `Numerator: 1 × √${b} = √${b}. Denominator: √${b} × √${b} = ${b}.`,
+      `The rationalized form is √${b}/${b}.`,
+    ];
   } else if (variant === 1) {
     const k = rng.int(2, 4);
     const a = b * k;
@@ -1469,6 +1558,11 @@ const rationalizeDenominator: TemplateBuilder = (rng) => {
     answer = `${k}√${b}`;
     distractors = [`√${a}`, `${k * b}`, `${k}√${b + 1}`, `${k * k}√${b}`, `${a}/${b}`];
     explanation = `Multiply top and bottom by √${b}: (${a} × √${b})/(√${b} × √${b}) = ${a}√${b}/${b}. Since ${a} ÷ ${b} = ${k}, this simplifies to ${answer}.`;
+    steps = [
+      `Multiply top and bottom by √${b}: (${a} × √${b})/(√${b} × √${b}).`,
+      `Simplify the denominator: √${b} × √${b} = ${b}, giving ${a}√${b}/${b}.`,
+      `Divide the whole-number part: ${a} ÷ ${b} = ${k}, so the expression becomes ${answer}.`,
+    ];
   } else {
     let a = rng.int(2, 7);
     let guard = 0;
@@ -1481,6 +1575,11 @@ const rationalizeDenominator: TemplateBuilder = (rng) => {
     answer = `${a}√${b}/${b}`;
     distractors = [`${a}√${b}`, `${a}/${b}`, `√${a * b}`, `${a}√${b}/${b * b}`, `${a + 1}√${b}/${b}`];
     explanation = `Multiply top and bottom by √${b}: (${a}√${b})/(√${b} × √${b}) = ${answer}.`;
+    steps = [
+      `Multiply top and bottom by √${b}: (${a} × √${b})/(√${b} × √${b}).`,
+      `Simplify the denominator: √${b} × √${b} = ${b}.`,
+      `The rationalized form is ${answer}.`,
+    ];
   }
 
   return {
@@ -1490,6 +1589,7 @@ const rationalizeDenominator: TemplateBuilder = (rng) => {
     answer,
     options: makeStringChoiceOptions(answer, distractors, rng),
     explanation,
+    steps,
   };
 };
 
@@ -1504,6 +1604,12 @@ const limitDirectSubstitution: TemplateBuilder = (rng, format) => {
     prompt: `What is the limit as x → ${x} of ${expression}?`,
     answer,
     explanation: `This polynomial is defined at x = ${x}, so substitute directly: ${A === 1 ? "" : A}(${x})² + ${B}(${x}) + ${C} = ${A * x * x} + ${B * x} + ${C} = ${answer}.`,
+    steps: [
+      `First try direct substitution: the polynomial is defined at x = ${x}, so there is no 0/0 problem.`,
+      `Substitute x = ${x}: ${A === 1 ? "" : A}(${x})² + ${B}(${x}) + ${C}.`,
+      `Compute each term: ${A * x * x} + ${B * x} + ${C}.`,
+      `Add: the limit is ${answer}.`,
+    ],
     distractors: [A * x + B * x + C, A * x * x + B + C, (A * x + B) * x + C + 1, A * x * x + B * x, answer + x],
   });
 };
@@ -1514,6 +1620,12 @@ const limitExpandDifferenceQuotient: TemplateBuilder = (rng, format) => {
     prompt: `What is the limit as h → 0 of ((${x} + h)² − ${x * x})/h?`,
     answer: 2 * x,
     explanation: `Expand the numerator: (${x} + h)² − ${x * x} = ${x * x} + ${2 * x}h + h² − ${x * x} = ${2 * x}h + h². Divide by h (for h ≠ 0): ${2 * x} + h. As h → 0, the limit is ${2 * x}.`,
+    steps: [
+      `Expand the numerator: (${x} + h)² = ${x * x} + ${2 * x}h + h².`,
+      `Subtract ${x * x}: the numerator becomes ${2 * x}h + h².`,
+      `Divide every term by h (for h ≠ 0): ${2 * x} + h.`,
+      `Now let h → 0: the limit is ${2 * x}.`,
+    ],
     distractors: [x, x * x, 2 * x + 1, 2 * x - 1, x + 1],
   });
 };
@@ -1524,6 +1636,12 @@ const limitFactorDiffSquares: TemplateBuilder = (rng, format) => {
     prompt: `What is the limit as x → ${a} of (${formatQuadratic(1, 0, -(a * a))})/(x − ${a})?`,
     answer: 2 * a,
     explanation: `Substituting x = ${a} gives 0/0, so factor first. ${formatQuadratic(1, 0, -(a * a))} = (x − ${a})(x + ${a}). Cancel (x − ${a}) for x ≠ ${a}: the expression becomes x + ${a}. Now substitute x = ${a}: ${a} + ${a} = ${2 * a}.`,
+    steps: [
+      `Substituting x = ${a} gives 0/0, so factor the numerator first.`,
+      `Factor the difference of squares: ${formatQuadratic(1, 0, -(a * a))} = (x − ${a})(x + ${a}).`,
+      `Cancel the common factor (x − ${a}) for x ≠ ${a}: the expression becomes x + ${a}.`,
+      `Substitute x = ${a}: ${a} + ${a} = ${2 * a}.`,
+    ],
     distractors: [a, a * a, 2 * a + 1, a + 1, 2],
   });
 };
@@ -1536,6 +1654,13 @@ const limitFactorTrinomial: TemplateBuilder = (rng, format) => {
     prompt: `What is the limit as x → ${p} of (${formatQuadratic(1, -(p + q), p * q)})/(x − ${p})?`,
     answer,
     explanation: `Substituting x = ${p} gives 0/0. Factor the numerator: ${formatQuadratic(1, -(p + q), p * q)} = (x − ${p})(x − ${q}). Cancel (x − ${p}) to get x − ${q}. Substitute x = ${p}: ${p} − ${q} = ${answer}.`,
+    steps: [
+      `Substituting x = ${p} gives 0/0, so factor the numerator first.`,
+      `Find two numbers that multiply to ${p * q} and add to ${signedText(-(p + q))}: −${p} and −${q}.`,
+      `Factor: ${formatQuadratic(1, -(p + q), p * q)} = (x − ${p})(x − ${q}).`,
+      `Cancel (x − ${p}) for x ≠ ${p}: the expression becomes x − ${q}.`,
+      `Substitute x = ${p}: ${p} − ${q} = ${answer}.`,
+    ],
     distractors: [p + q, q, p, answer + 1, answer - 1],
   });
 };
@@ -1547,6 +1672,13 @@ const limitByRationalizing: TemplateBuilder = (rng, format) => {
     prompt: `What is the limit as x → 0 of (√(x + ${c * c}) − ${c})/x?`,
     answer,
     explanation: `Substituting x = 0 gives 0/0. Multiply top and bottom by the conjugate √(x + ${c * c}) + ${c}. The numerator becomes (x + ${c * c}) − ${c * c} = x. Cancel x: 1/(√(x + ${c * c}) + ${c}). Now substitute x = 0: 1/(${c} + ${c}) = 1/${2 * c}.`,
+    steps: [
+      `Substituting x = 0 gives 0/0, so multiply top and bottom by the conjugate √(x + ${c * c}) + ${c}.`,
+      `The numerator becomes a difference of squares: (x + ${c * c}) − ${c * c} = x.`,
+      `Cancel x for x ≠ 0: the expression becomes 1/(√(x + ${c * c}) + ${c}).`,
+      `Substitute x = 0: 1/(√${c * c} + ${c}) = 1/(${c} + ${c}) = 1/${2 * c}.`,
+      `Simplified, the limit is ${formatFraction(answer)}.`,
+    ],
     distractors: [
       { n: 2, d: c },
       { n: 1, d: c },
@@ -1612,6 +1744,7 @@ interface DecimalQuestionOptions {
   answer: number;
   answerText?: string;
   explanation: string;
+  steps?: string[];
   distractors: number[];
 }
 
@@ -1629,6 +1762,7 @@ function decimalQuestion(
       answer: answerText,
       options: makeDecimalChoiceOptions(options.answer, answerText, options.distractors, rng),
       explanation: options.explanation,
+      steps: options.steps,
     };
   }
   return {
@@ -1637,6 +1771,7 @@ function decimalQuestion(
     answerKind: "decimal",
     answer: answerText,
     explanation: options.explanation,
+    steps: options.steps,
     inputMode: "decimal",
     placeholder: "0.75",
   };
@@ -1688,6 +1823,11 @@ const decimalAdd: TemplateBuilder = (rng, format) => {
     prompt: `What is ${aText} + ${bText}?`,
     answer,
     explanation: `Line up the decimal points and add place by place: ${aText} + ${bText} = ${answer.toFixed(dp)}.`,
+    steps: [
+      "Line up the decimal points so tenths sit under tenths and hundredths under hundredths.",
+      `Add place by place: ${aText} + ${bText}.`,
+      `Keep the decimal point in the same column: the sum is ${answer.toFixed(dp)}.`,
+    ],
     distractors: [answer * 10, answer / 10, answer + unit, answer - unit, answer + 1, answer - 1, answer * 100],
   });
 };
@@ -1705,6 +1845,11 @@ const decimalSubtract: TemplateBuilder = (rng, format) => {
     prompt: `What is ${aText} − ${bText}?`,
     answer,
     explanation: `Line up the decimal points and subtract place by place: ${aText} − ${bText} = ${answer.toFixed(dp)}.`,
+    steps: [
+      "Line up the decimal points so each place value matches.",
+      `Subtract place by place: ${aText} − ${bText}.`,
+      `Keep the decimal point in the same column: the difference is ${answer.toFixed(dp)}.`,
+    ],
     distractors: [answer / 10, answer * 10, answer + unit, answer - unit, answer + 1, answer - 1, (aInt + bInt) / scale],
   });
 };
@@ -1719,6 +1864,11 @@ const decimalMultiply: TemplateBuilder = (rng, format) => {
       prompt: `What is ${aDigit / 10} × ${bDigit / 10}?`,
       answer,
       explanation: `Multiply the digits: ${aDigit} × ${bDigit} = ${aDigit * bDigit}. There are two decimal places in total, so the answer is ${decimalText(answer)}.`,
+      steps: [
+        `Ignore the decimal points for a moment and multiply the digits: ${aDigit} × ${bDigit} = ${aDigit * bDigit}.`,
+        "Count the decimal places in the factors: 1 + 1 = 2.",
+        `Give the answer two decimal places: ${decimalText(answer)}.`,
+      ],
       distractors: [aDigit * bDigit, (aDigit * bDigit) / 10, answer / 10, answer + 0.1, answer + 0.01, answer + 0.1 * answer],
     });
   }
@@ -1728,6 +1878,11 @@ const decimalMultiply: TemplateBuilder = (rng, format) => {
     prompt: `What is ${aValue} × ${whole}?`,
     answer,
     explanation: `Multiply the digits: ${aDigit} × ${whole} = ${aDigit * whole}. There is one decimal place, so the answer is ${decimalText(answer)}.`,
+    steps: [
+      `Ignore the decimal point for a moment and multiply the digits: ${aDigit} × ${whole} = ${aDigit * whole}.`,
+      `The factor ${aValue} has 1 decimal place; ${whole} has none.`,
+      `Give the answer 1 decimal place: ${decimalText(answer)}.`,
+    ],
     distractors: [aDigit * whole, answer / 10, answer * 10, answer + 1, answer - 1, answer + 0.1],
   });
 };
@@ -1752,6 +1907,11 @@ const compareDecimals: TemplateBuilder = (rng) => {
     answer: op,
     options: rng.shuffle(["<", ">", "="]),
     explanation: `Line up the hundredths: ${leftText} = ${leftHundredths}/100 and ${rightText} = ${rightHundredths}/100. Since ${leftHundredths} ${op} ${rightHundredths}, the correct symbol is ${op}.`,
+    steps: [
+      `Give both numbers the same number of decimal places: ${leftText} = ${(leftTenths / 10).toFixed(2)} and ${rightText} stays ${rightText}.`,
+      `Compare the hundredths: ${leftHundredths} ${op} ${rightHundredths}.`,
+      `The matching symbol is ${op}.`,
+    ],
   };
 };
 
@@ -1766,6 +1926,11 @@ const fractionToDecimal: TemplateBuilder = (rng, format) => {
     answer,
     answerText,
     explanation: `A fraction is a division: ${n} ÷ ${d} = ${answerText}.`,
+    steps: [
+      `A fraction bar means division: ${n}/${d} = ${n} ÷ ${d}.`,
+      `Because ${n} < ${d}, the decimal will be less than 1.`,
+      `Divide: ${n} ÷ ${d} = ${answerText}.`,
+    ],
     distractors: [answer * 10, answer / 10, answer + 0.25, answer + 0.1, answer * 100, Math.abs(answer - 0.05)],
   });
 };
@@ -1785,6 +1950,11 @@ const decimalToPercent: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Percent means "per 100". Multiply the decimal by 100 and add the percent sign: ${decimalText(value)} × 100 = ${pct}, so the answer is ${answer}.`,
+    steps: [
+      `Percent means "per 100", so multiply the decimal by 100.`,
+      `${decimalText(value)} × 100 = ${pct}.`,
+      `Add the percent sign: ${answer}.`,
+    ],
   };
 };
 
@@ -1796,6 +1966,13 @@ const percentToFraction: TemplateBuilder = (rng, format) => {
     prompt: `Write ${pct}% as a fraction in simplest form.`,
     answer: reduced,
     explanation: `${pct}% means ${pct} out of 100, or ${pct}/100. Divide top and bottom by ${g}: ${pct}/${100} = ${reduced.n}/${reduced.d}.`,
+    steps: [
+      `Write the percent as a fraction out of 100: ${pct}% = ${pct}/100.`,
+      g > 1
+        ? `Divide top and bottom by their greatest common factor, ${g}: ${pct} ÷ ${g} = ${reduced.n} and 100 ÷ ${g} = ${reduced.d}.`
+        : `The only common factor of ${pct} and 100 is 1, so the fraction is already in simplest form.`,
+      `The simplest form is ${reduced.n}/${reduced.d}.`,
+    ],
     distractors: [
       { n: pct, d: 1000 },
       { n: 100, d: pct },
@@ -1824,6 +2001,12 @@ const fractionToPercent: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Divide 100 by the denominator: 100 ÷ ${d} = ${100 / d}. Multiply by the numerator: ${n} × ${100 / d} = ${pct}. So ${n}/${d} = ${answer}.`,
+    steps: [
+      `A percent is a fraction out of 100: ask what number out of 100 equals ${n}/${d}.`,
+      `Divide 100 by the denominator: 100 ÷ ${d} = ${100 / d}.`,
+      `Multiply that by the numerator: ${n} × ${100 / d} = ${pct}.`,
+      `So ${n}/${d} = ${answer}.`,
+    ],
   };
 };
 
@@ -1855,6 +2038,11 @@ const simplifyRatio: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Divide both parts by their greatest common factor, ${g}: ${a} ÷ ${g} = ${p} and ${b} ÷ ${g} = ${q}. The simplified ratio is ${answer}.`,
+    steps: [
+      `Find the greatest common factor of ${a} and ${b}: it is ${g}.`,
+      `Divide both parts by ${g}: ${a} ÷ ${g} = ${p} and ${b} ÷ ${g} = ${q}.`,
+      `The simplified ratio is ${answer}.`,
+    ],
   };
 };
 
@@ -1871,6 +2059,11 @@ const unitRate: TemplateBuilder = (rng, format) => {
     prompt: `${context.subject} ${context.verb} ${total} ${context.totalUnit} in ${time} ${context.timeUnit}. What is the rate in ${context.rateUnit}?`,
     answer: rate,
     explanation: `A unit rate is the amount for 1 ${context.timeUnit.replace(/s$/, "")}. Divide the total by the time: ${total} ÷ ${time} = ${rate} ${context.rateUnit}.`,
+    steps: [
+      `A unit rate means the amount for 1 ${context.timeUnit.replace(/s$/, "")}.`,
+      `Divide the total by the time: ${total} ÷ ${time}.`,
+      `The rate is ${rate} ${context.rateUnit}.`,
+    ],
     distractors: [total, time, rate + context.step, rate - context.step, rate + time, rate * 2, total - rate],
   });
 };
@@ -1894,6 +2087,11 @@ const solveProportion: TemplateBuilder = (rng, format) => {
     prompt: `Solve for x: ${a}/${b} = x/${d}.`,
     answer,
     explanation: `Cross-multiply: ${b} × x = ${a} × ${d}, so ${b}x = ${a * d}. Divide both sides by ${b}: x = ${answer}.`,
+    steps: [
+      `Cross-multiply: ${b} × x = ${a} × ${d}.`,
+      `Compute the right side: ${a} × ${d} = ${a * d}.`,
+      `Divide both sides by ${b}: x = ${a * d} ÷ ${b} = ${answer}.`,
+    ],
     distractors: [m * s, n * t, answer + 1, answer - 1, answer + m, b, a + d],
   });
 };
@@ -1906,6 +2104,11 @@ const percentOfNumber: TemplateBuilder = (rng, format) => {
     prompt: `What is ${pct}% of ${amount}?`,
     answer,
     explanation: `${pct}% means ${pct}/100. Multiply: (${pct}/100) × ${amount} = ${answer}. (Or find 10% = ${amount / 10} first, then scale.)`,
+    steps: [
+      `Write the percent as a fraction out of 100: ${pct}% = ${pct}/100.`,
+      `Multiply by the amount: (${pct}/100) × ${amount} = ${answer}.`,
+      `So ${pct}% of ${amount} is ${answer}.`,
+    ],
     distractors: [amount - answer, amount + answer, Math.round(answer / 10), answer + 10, answer - 10, answer + 5, amount - pct],
   });
 };
@@ -1919,6 +2122,11 @@ const percentDiscount: TemplateBuilder = (rng, format) => {
     prompt: `A jacket costs $${price}. It is ${pct}% off. What is the sale price in dollars?`,
     answer: sale,
     explanation: `First find the discount: ${pct}% of $${price} = $${discount}. Then subtract it from the original price: $${price} − $${discount} = $${sale}.`,
+    steps: [
+      `Find the discount: ${pct}% of $${price} = (${pct}/100) × ${price} = $${discount}.`,
+      `Subtract the discount from the original price: $${price} − $${discount} = $${sale}.`,
+      `The sale price is $${sale}.`,
+    ],
     distractors: [discount, price + discount, sale + 10, sale - 10, price - pct, Math.round(sale / 2), sale + discount],
   });
 };
@@ -1934,6 +2142,11 @@ const percentChange: TemplateBuilder = (rng, format) => {
     prompt: `The price of a jacket ${increase ? "rises" : "falls"} from $${base} to $${next}. What is the percent ${direction}, as a percentage?`,
     answer: pct,
     explanation: `The amount of change is $${change}. Percent change compares the change to the original price: ${change} ÷ ${base} × 100% = ${pct}%.`,
+    steps: [
+      `Find the amount of change: $${base} → $${next} changes by $${change}.`,
+      `Percent change always compares the change to the ORIGINAL price: ${change} ÷ ${base}.`,
+      `Multiply by 100 to make it a percent: ${change} ÷ ${base} × 100 = ${pct}%.`,
+    ],
     distractors: [change, 100 - pct, pct + 5, pct - 5, pct * 2, Math.round((change / next) * 100), base - next],
   });
 };
@@ -1954,6 +2167,31 @@ function signedAddExplanation(a: number, b: number, sum: number): string {
   return `The signs differ. Subtract the smaller absolute value from the larger: ${maxAbs} − ${minAbs} = ${Math.abs(sum)}, and keep the sign of ${signedText(larger)}. The result is ${signedText(sum)}.`;
 }
 
+function signedAddSteps(a: number, b: number, sum: number): string[] {
+  if (sum === 0) {
+    return [
+      `${signedText(a)} and ${signedText(b)} are opposites, so they cancel.`,
+      "An opposite pair adds to 0: the sum is 0.",
+    ];
+  }
+  if (a >= 0 && b >= 0) {
+    return [`Both numbers are positive, so add them: ${a} + ${b} = ${sum}.`];
+  }
+  if (a < 0 && b < 0) {
+    return [
+      `Both numbers are negative. Add their absolute values: ${Math.abs(a)} + ${Math.abs(b)} = ${Math.abs(sum)}.`,
+      `Keep the negative sign: the sum is ${signedText(sum)}.`,
+    ];
+  }
+  const larger = Math.abs(a) >= Math.abs(b) ? a : b;
+  const maxAbs = Math.max(Math.abs(a), Math.abs(b));
+  const minAbs = Math.min(Math.abs(a), Math.abs(b));
+  return [
+    `The signs differ. Subtract the smaller absolute value from the larger: ${maxAbs} − ${minAbs} = ${Math.abs(sum)}.`,
+    `Keep the sign of the number with the larger absolute value (${signedText(larger)}): the result is ${signedText(sum)}.`,
+  ];
+}
+
 const integerAddSubtract: TemplateBuilder = (rng, format) => {
   let a = rng.int(-9, 9);
   let b = rng.int(-9, 9);
@@ -1969,10 +2207,17 @@ const integerAddSubtract: TemplateBuilder = (rng, format) => {
   const explanation = isSubtract
     ? `Subtracting ${signedText(b)} is the same as adding ${signedText(-b)}. ${signedAddExplanation(a, -b, answer)}`
     : signedAddExplanation(a, b, answer);
+  const steps = isSubtract
+    ? [
+        `Subtracting ${signedText(b)} is the same as adding its opposite, ${signedText(-b)}.`,
+        ...signedAddSteps(a, -b, answer),
+      ]
+    : signedAddSteps(a, b, answer);
   return numberQuestion(rng, format, {
     prompt,
     answer,
     explanation,
+    steps,
     allowNegative: true,
     distractors: [a + b, a - b, -a + b, -answer, answer + 1, answer - 1, Math.abs(a) + Math.abs(b), Math.abs(a) - Math.abs(b)],
   });
@@ -1991,6 +2236,11 @@ const integerMultiplyDivide: TemplateBuilder = (rng, format) => {
       prompt: `What is ${signedText(dividend)} ÷ ${signedText(divisor)}?`,
       answer: quotient,
       explanation: `Different signs give a negative quotient; the same signs give a positive one. Here the signs are ${sign === "negative" ? "different" : "the same"}, so ${signedText(dividend)} ÷ ${signedText(divisor)} = ${signedText(quotient)}.`,
+      steps: [
+        `Divide the absolute values: ${Math.abs(dividend)} ÷ ${Math.abs(divisor)} = ${Math.abs(quotient)}.`,
+        `Different signs give a negative answer; the same signs give a positive one. The signs here are ${sign === "negative" ? "different" : "the same"}.`,
+        `So ${signedText(dividend)} ÷ ${signedText(divisor)} = ${signedText(quotient)}.`,
+      ],
       allowNegative: true,
       distractors: [-quotient, Math.abs(quotient), quotient + 1, quotient - 1, Math.abs(dividend), quotient + 2],
     });
@@ -2005,6 +2255,11 @@ const integerMultiplyDivide: TemplateBuilder = (rng, format) => {
     prompt: `What is ${signedText(a)} × ${signedText(b)}?`,
     answer,
     explanation: `Different signs give a negative product; the same signs give a positive one. ${signedText(a)} × ${signedText(b)} = ${signedText(answer)}.`,
+    steps: [
+      `Multiply the absolute values: ${Math.abs(a)} × ${Math.abs(b)} = ${Math.abs(answer)}.`,
+      `The factors have ${answer < 0 ? "different signs, so the product is negative" : "the same sign, so the product is positive"}.`,
+      `So ${signedText(a)} × ${signedText(b)} = ${signedText(answer)}.`,
+    ],
     allowNegative: true,
     distractors: [-answer, Math.abs(answer), answer + 1, answer - 1, answer + a, answer - b],
   });
@@ -2018,6 +2273,13 @@ const absoluteValue: TemplateBuilder = (rng, format) => {
     prompt: `What is |${signedText(n)}|?`,
     answer,
     explanation: `Absolute value is the distance from zero on the number line, so it is never negative: |${signedText(n)}| = ${answer}.`,
+    steps: [
+      "Absolute value is the distance from 0 on the number line, so the answer is never negative.",
+      n < 0
+        ? `Drop the negative sign: ${signedText(n)} is ${answer} units from 0.`
+        : `${n} is already positive, so its distance from 0 is ${answer}.`,
+      `So |${signedText(n)}| = ${answer}.`,
+    ],
     distractors: [n, -answer, answer + 1, answer - 1, 0, -n + (n > 0 ? 1 : 0)],
   };
   // The answer itself is never negative, so typed input keeps the numeric keypad.
@@ -2045,6 +2307,17 @@ const compareIntegers: TemplateBuilder = (rng) => {
       op === "="
         ? "Both numbers are the same integer, so they are equal: =."
         : `On a number line, ${signedText(a)} is to the ${op === "<" ? "left" : "right"} of ${signedText(b)}, so ${signedText(a)} ${op} ${signedText(b)}.`,
+    steps:
+      op === "="
+        ? [
+            "Both numbers are the same point on the number line.",
+            `So ${signedText(a)} = ${signedText(b)}.`,
+          ]
+        : [
+            "Picture a number line: numbers increase from left to right.",
+            `${signedText(a)} sits to the ${op === "<" ? "left" : "right"} of ${signedText(b)}.`,
+            `So ${signedText(a)} ${op} ${signedText(b)}.`,
+          ],
   };
 };
 
@@ -2055,6 +2328,10 @@ const evaluatePower: TemplateBuilder = (rng, format) => {
       prompt: `What is ${base}⁰?`,
       answer: 1,
       explanation: `Any nonzero number raised to the power 0 equals 1: ${base}⁰ = 1.`,
+      steps: [
+        "Any nonzero number raised to the power 0 equals 1 — it is not 0.",
+        `So ${base}⁰ = 1.`,
+      ],
       distractors: [0, base, base - 1, 2, base * base],
     });
   }
@@ -2066,6 +2343,11 @@ const evaluatePower: TemplateBuilder = (rng, format) => {
     prompt: `What is ${base}${superscript(exponent)}?`,
     answer,
     explanation: `${base}${superscript(exponent)} means ${base} multiplied by itself ${exponent} times: ${repeated} = ${answer}.`,
+    steps: [
+      `The exponent ${exponent} tells you how many copies of the base ${base} to multiply.`,
+      `Write it out: ${repeated}.`,
+      `Multiply: ${repeated} = ${answer}.`,
+    ],
     distractors: [base * exponent, base ** (exponent - 1), answer + base, answer - 1, base + exponent, answer + 1],
   });
 };
@@ -2078,6 +2360,11 @@ const negativeExponent: TemplateBuilder = (rng, format) => {
     prompt: `What is ${base}⁻${superscript(exponent)}?`,
     answer: { n: 1, d: denominator },
     explanation: `A negative exponent means take the reciprocal: ${base}⁻${superscript(exponent)} = 1/${base}${superscript(exponent)} = 1/${denominator}.`,
+    steps: [
+      `A negative exponent means take the reciprocal: ${base}⁻${superscript(exponent)} = 1/${base}${superscript(exponent)}.`,
+      `Compute the positive power: ${base}${superscript(exponent)} = ${denominator}.`,
+      `So ${base}⁻${superscript(exponent)} = 1/${denominator}.`,
+    ],
     distractors: [
       { n: denominator, d: 1 },
       { n: 1, d: base * exponent },
@@ -2095,6 +2382,11 @@ const squareRootEvaluate: TemplateBuilder = (rng, format) => {
     prompt: `What is √${k * k}?`,
     answer: k,
     explanation: `√${k * k} asks: what positive number squared gives ${k * k}? Since ${k} × ${k} = ${k * k}, √${k * k} = ${k}.`,
+    steps: [
+      `√${k * k} asks: which positive number times itself gives ${k * k}?`,
+      `Test ${k}: ${k} × ${k} = ${k * k}.`,
+      `So √${k * k} = ${k}.`,
+    ],
     distractors: [k * k, k + 1, k - 1, 2 * k, Math.round((k * k) / 2), k + 2],
   });
 };
@@ -2105,6 +2397,11 @@ const cubeRootEvaluate: TemplateBuilder = (rng, format) => {
     prompt: `What is ∛${k ** 3}?`,
     answer: k,
     explanation: `${k} × ${k} × ${k} = ${k ** 3}, so ∛${k ** 3} = ${k}.`,
+    steps: [
+      `∛${k ** 3} asks: which number multiplied by itself three times gives ${k ** 3}?`,
+      `Test ${k}: ${k} × ${k} × ${k} = ${k ** 3}.`,
+      `So ∛${k ** 3} = ${k}.`,
+    ],
     distractors: [k * k, 3 * k, k + 1, k - 1, k ** 3, k + 2],
   });
 };
@@ -2118,6 +2415,11 @@ const powerProduct: TemplateBuilder = (rng, format) => {
     prompt: `What is ${base}${superscript(e1)} × ${base}${superscript(e2)}?`,
     answer,
     explanation: `Keep the base and add the exponents: ${base}${superscript(e1)} × ${base}${superscript(e2)} = ${base}${superscript(e1 + e2)} = ${answer}.`,
+    steps: [
+      `The bases match (${base}), so keep the base and add the exponents: ${e1} + ${e2} = ${e1 + e2}.`,
+      `The expression simplifies to ${base}${superscript(e1 + e2)}.`,
+      `Multiply it out: ${base}${superscript(e1 + e2)} = ${answer}.`,
+    ],
     distractors: [base ** (e1 * e2), base ** (e1 + e2 + 1), base ** e1 + base ** e2, answer - base, answer + base, base ** (e1 + e2 - 1)],
   });
 };
@@ -2133,6 +2435,11 @@ const evaluateExpression: TemplateBuilder = (rng, format) => {
     prompt: `Evaluate ${a}x ${sign} ${Math.abs(b)} when x = ${x}.`,
     answer,
     explanation: `Substitute x = ${x}: ${a}(${x}) ${sign} ${Math.abs(b)} = ${a * x} ${sign} ${Math.abs(b)} = ${signedText(answer)}.`,
+    steps: [
+      `Substitute x = ${x} into the expression: ${a}(${x}) ${sign} ${Math.abs(b)}.`,
+      `Multiply first: ${a} × ${x} = ${a * x}.`,
+      `Now ${b >= 0 ? "add" : "subtract"} ${Math.abs(b)}: ${a * x} ${sign} ${Math.abs(b)} = ${signedText(answer)}.`,
+    ],
     allowNegative: true,
     distractors: [a + x + b, a * x - b, answer + 1, answer - 1, a * (x + b), answer + a],
   });
@@ -2161,6 +2468,11 @@ const combineLikeTerms: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Only like terms can be combined: ${a}x + ${b}x = ${a + b}x. The constant ${c} stays as it is, so the simplified expression is ${answer}.`,
+    steps: [
+      `Like terms have the same variable: ${a}x and ${b}x are like terms. The constant ${c} has no x, so it stays separate.`,
+      `Add the coefficients of the x-terms: ${a} + ${b} = ${a + b}, giving ${a + b}x.`,
+      `Keep the constant: the simplified expression is ${answer}.`,
+    ],
   };
 };
 
@@ -2186,6 +2498,11 @@ const distributeExpression: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Multiply both terms inside the brackets by ${a}: ${a} · x = ${a}x and ${a} · ${b} = ${a * b}. So ${a}(x + ${b}) = ${answer}.`,
+    steps: [
+      `Multiply the outside factor ${a} by each term inside the brackets.`,
+      `${a} · x = ${a}x and ${a} · ${b} = ${a * b}.`,
+      `So ${a}(x + ${b}) = ${answer}.`,
+    ],
   };
 };
 
@@ -2196,28 +2513,50 @@ const solveOneStepEquation: TemplateBuilder = (rng, format) => {
   while (x === 0) x = rng.int(-9, 9);
   let prompt: string;
   let explanation: string;
+  let steps: string[];
 
   if (variant === 0) {
     prompt = `Solve for x: x + ${a} = ${signedText(x + a)}.`;
     explanation = `Subtract ${a} from both sides: x = ${signedText(x + a)} − ${a} = ${signedText(x)}.`;
+    steps = [
+      `x has ${a} added to it. Undo that by subtracting ${a} from both sides.`,
+      `x = ${signedText(x + a)} − ${a} = ${signedText(x)}.`,
+      `Check: ${signedText(x)} + ${a} = ${signedText(x + a)}.`,
+    ];
   } else if (variant === 1) {
     prompt = `Solve for x: x − ${a} = ${signedText(x - a)}.`;
     explanation = `Add ${a} to both sides: x = ${signedText(x - a)} + ${a} = ${signedText(x)}.`;
+    steps = [
+      `x has ${a} subtracted from it. Undo that by adding ${a} to both sides.`,
+      `x = ${signedText(x - a)} + ${a} = ${signedText(x)}.`,
+      `Check: ${signedText(x)} − ${a} = ${signedText(x - a)}.`,
+    ];
   } else if (variant === 2) {
     prompt = `Solve for x: ${a}x = ${signedText(a * x)}.`;
     explanation = `Divide both sides by ${a}: x = ${signedText(a * x)} ÷ ${a} = ${signedText(x)}.`;
+    steps = [
+      `x is multiplied by ${a}. Undo that by dividing both sides by ${a}.`,
+      `x = ${signedText(a * x)} ÷ ${a} = ${signedText(x)}.`,
+      `Check: ${a} × (${signedText(x)}) = ${signedText(a * x)}.`,
+    ];
   } else {
     let quotient = rng.int(-6, 6);
     while (quotient === 0) quotient = rng.int(-6, 6);
     x = a * quotient;
     prompt = `Solve for x: x/${a} = ${signedText(quotient)}.`;
     explanation = `Multiply both sides by ${a}: x = ${signedText(quotient)} × ${a} = ${signedText(x)}.`;
+    steps = [
+      `x is divided by ${a}. Undo that by multiplying both sides by ${a}.`,
+      `x = ${signedText(quotient)} × ${a} = ${signedText(x)}.`,
+      `Check: ${signedText(x)} ÷ ${a} = ${signedText(quotient)}.`,
+    ];
   }
 
   return numberQuestion(rng, format, {
     prompt,
     answer: x,
     explanation,
+    steps,
     allowNegative: true,
     distractors: [x + 1, x - 1, -x, x + a, x - a, Math.abs(x), x + 2],
   });
@@ -2234,6 +2573,12 @@ const solveTwoStepEquation: TemplateBuilder = (rng, format) => {
     prompt: `Solve for x: ${a}x ${b >= 0 ? "+" : "−"} ${Math.abs(b)} = ${signedText(c)}.`,
     answer: x,
     explanation: `Isolate the x-term: ${a}x = ${signedText(c)} ${b >= 0 ? "−" : "+"} ${Math.abs(b)} = ${signedText(a * x)}. Divide both sides by ${a}: x = ${signedText(x)}.`,
+    steps: [
+      `First undo ${b >= 0 ? "the addition" : "the subtraction"}: ${b >= 0 ? "subtract" : "add"} ${Math.abs(b)} ${b >= 0 ? "from" : "to"} both sides.`,
+      `This isolates the x-term: ${a}x = ${signedText(c)} ${b >= 0 ? "−" : "+"} ${Math.abs(b)} = ${signedText(a * x)}.`,
+      `Now undo the multiplication by ${a}: divide both sides by ${a}.`,
+      `x = ${signedText(a * x)} ÷ ${a} = ${signedText(x)}.`,
+    ],
     allowNegative: true,
     distractors: [x + 1, x - 1, -x, x + a, x - 2, c, Math.abs(x)],
   });
@@ -2251,6 +2596,23 @@ const solveBothSidesEquation: TemplateBuilder = (rng, format) => {
     prompt: `Solve for x: ${a}x ${b >= 0 ? "+" : "−"} ${Math.abs(b)} = ${c}x ${d >= 0 ? "+" : "−"} ${Math.abs(d)}.`,
     answer: x,
     explanation: `Move the x-terms to one side and the constants to the other: ${a}x − ${c}x = ${signedText(d)} − ${signedText(b)}, so ${a - c}x = ${signedText((a - c) * x)}. Divide both sides by ${a - c}: x = ${signedText(x)}.`,
+    steps: (() => {
+      const coefficient = a - c;
+      const xTerm = coefficient === 1 ? "x" : `${coefficient}x`;
+      const moved = `${signedText(d)} − ${paren(b)}`;
+      const left = `${xTerm} ${b >= 0 ? "+" : "−"} ${Math.abs(b)} = ${signedText(d)}`;
+      const isolate = `${xTerm} = ${moved} = ${signedText(coefficient * x)}`;
+      const solve =
+        coefficient === 1
+          ? `The coefficient of x is already 1, so x = ${signedText(x)}.`
+          : `Divide both sides by ${coefficient}: x = ${signedText(coefficient * x)} ÷ ${coefficient} = ${signedText(x)}.`;
+      return [
+        `Subtract ${c}x from both sides to gather the x-terms on the left: ${left}.`,
+        `Move the constant ${signedText(b)} to the right: ${isolate}.`,
+        solve,
+        `Check: substitute x = ${signedText(x)} into both sides of the original equation.`,
+      ];
+    })(),
     allowNegative: true,
     distractors: [x + 1, x - 1, -x, x + a, x - c, d - b, Math.abs(x)],
   });
@@ -2270,6 +2632,13 @@ const linearEquationWordProblem: TemplateBuilder = (rng, format) => {
     prompt,
     answer: count,
     explanation: `Let ${variable} be the number of ${savings ? "weeks" : "miles"}. ${rate}${variable} + ${start} = ${total}. Subtract ${start}: ${rate}${variable} = ${rate * count}. Divide by ${rate}: ${variable} = ${count}.`,
+    steps: [
+      `Let ${variable} be the number of ${savings ? "weeks" : "miles"}.`,
+      `Translate the story into an equation: ${rate}${variable} + ${start} = ${total}.`,
+      `Subtract ${start} from both sides: ${rate}${variable} = ${rate * count}.`,
+      `Divide both sides by ${rate}: ${variable} = ${count}.`,
+      `So the answer is ${count} ${savings ? "weeks" : "miles"}.`,
+    ],
     distractors: [count + 1, count - 1, total - start, rate, start, total, count + rate],
   });
 };
@@ -2299,6 +2668,12 @@ const slopeFromPoints: TemplateBuilder = (rng) => {
     answer,
     options: makeStringChoiceOptions(answer, distractors, rng),
     explanation: `Slope = (y₂ − y₁)/(x₂ − x₁) = (${signedText(y2)} − (${signedText(y1)}))/(${x2} − ${x1}) = ${signedText(rise)}/${run} = ${answer}.`,
+    steps: [
+      `Label the points: (x₁, y₁) = (${x1}, ${signedText(y1)}) and (x₂, y₂) = (${x2}, ${signedText(y2)}).`,
+      `Rise: y₂ − y₁ = ${signedText(y2)} − ${paren(y1)} = ${signedText(rise)}.`,
+      `Run: x₂ − x₁ = ${x2} − ${x1} = ${run}.`,
+      `Slope = rise ÷ run = ${paren(rise)} ÷ ${run} = ${answer}.`,
+    ],
   };
 };
 
@@ -2313,6 +2688,11 @@ const slopeInterceptParts: TemplateBuilder = (rng, format) => {
     prompt: `For the line y = ${signedText(slope)}x ${intercept >= 0 ? "+" : "−"} ${Math.abs(intercept)}, what is the ${label}?`,
     answer,
     explanation: `In slope-intercept form y = mx + b, m is the slope and b is the y-intercept. Here m = ${signedText(slope)} and b = ${signedText(intercept)}, so the ${label} is ${signedText(answer)}.`,
+    steps: [
+      "Slope-intercept form is y = mx + b: m is the number multiplying x and b is the constant added at the end.",
+      `Compare with the given line: m = ${signedText(slope)} and b = ${signedText(intercept)}.`,
+      `The question asks for the ${label}, so the answer is ${signedText(answer)}.`,
+    ],
     allowNegative: true,
     distractors: [slope, intercept, -answer, answer + 1, answer - 1, answer + 2],
   });
@@ -2354,6 +2734,17 @@ const parallelPerpendicularSlope: TemplateBuilder = (rng) => {
     explanation: askPerpendicular
       ? `Perpendicular slopes are negative reciprocals. Flip ${given} to ${formatSlope(sign * q, p)} and change the sign: the perpendicular slope is ${perpendicular}.`
       : `Parallel lines have the same slope, so a parallel line also has slope ${given}.`,
+    steps: askPerpendicular
+      ? [
+          "Perpendicular slopes are negative reciprocals: their product is −1.",
+          `Flip ${given} to get ${formatSlope(sign * q, p)}, then change its sign.`,
+          `The perpendicular slope is ${perpendicular}.`,
+        ]
+      : [
+          "Parallel lines never meet, so they rise at the same rate.",
+          "Parallel lines have equal slopes: take the given slope as it is.",
+          `The slope is ${given}.`,
+        ],
   };
 };
 
@@ -2399,6 +2790,11 @@ const solveFactoredEquation: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Use the zero product property: if a product equals 0, one factor must be 0. ${first} = 0 gives x = ${signedText(low)}, and ${second} = 0 gives x = ${signedText(high)}. The solutions are ${answer}.`,
+    steps: [
+      `Zero product property: a product equals 0 only when at least one factor is 0. So ${first} = 0 or ${second} = 0.`,
+      `Solve each little equation: ${first} = 0 gives x = ${signedText(low)}, and ${second} = 0 gives x = ${signedText(high)}.`,
+      `Both values make the original equation true, so the solutions are ${answer}.`,
+    ],
   };
 };
 
@@ -2409,6 +2805,11 @@ const solveSquareRootEquation: TemplateBuilder = (rng, format) => {
       prompt: `If x² = ${k * k} and x > 0, what is x?`,
       answer: k,
       explanation: `Take the positive square root of both sides: x = √${k * k} = ${k}.`,
+      steps: [
+        `x² is already alone on the left: x² = ${k * k}.`,
+        `Take the square root of both sides: x = ±√${k * k} = ±${k}.`,
+        `The condition x > 0 keeps only the positive root, so x = ${k}.`,
+      ],
       distractors: [k * k, k + 1, k - 1, 2 * k, k + 2],
     });
   }
@@ -2431,6 +2832,12 @@ const solveSquareRootEquation: TemplateBuilder = (rng, format) => {
       rng,
     ),
     explanation: `Take the square root of both sides. Every positive number has two square roots: x = ±√${k * k} = ±${k}, so ${answer}.`,
+    steps: [
+      `x² is already alone on the left: x² = ${k * k}.`,
+      `Take the square root of both sides: x = ±√${k * k} = ±${k}.`,
+      `Split the ± into two roots: x = ${signedText(-k)} or x = ${signedText(k)}.`,
+      `Don't drop the negative root: both ${signedText(-k)} and ${signedText(k)} square to ${k * k}. The solutions are ${answer}.`,
+    ],
   };
 };
 
@@ -2447,6 +2854,13 @@ const solveMonicByFactoring: TemplateBuilder = (rng, format) => {
       prompt: `The equation ${expression} = 0 has two solutions. What is the larger solution?`,
       answer: high,
       explanation: `Factor: ${expression} = ${factored}. By the zero product property, the solutions are ${answerText}. The larger solution is ${signedText(high)}.`,
+      steps: [
+        `The equation is already in standard form: ${expression} = 0.`,
+        `Find two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}: ${signedText(low)} and ${signedText(high)}.`,
+        `Write the factored form: ${expression} = ${factored}.`,
+        `Set each factor equal to 0: x = ${signedText(low)} or x = ${signedText(high)}.`,
+        `The larger of the two solutions is ${signedText(high)}.`,
+      ],
       allowNegative: true,
       distractors: [low, -low, -high, high + 1, high - 1, low + high],
     });
@@ -2470,6 +2884,13 @@ const solveMonicByFactoring: TemplateBuilder = (rng, format) => {
       rng,
     ),
     explanation: `Look for two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}: they are ${signedText(low)} and ${signedText(high)}. So ${expression} = ${factored}. By the zero product property, ${answerText}.`,
+    steps: [
+      `The equation is already in standard form: ${expression} = 0.`,
+      `Find two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}: ${signedText(low)} and ${signedText(high)}.`,
+      `Write the factored form: ${expression} = ${factored}.`,
+      `Zero product property: ${formatLinearFactor(1, -low)} = 0 gives x = ${signedText(low)}, and ${formatLinearFactor(1, -high)} = 0 gives x = ${signedText(high)}.`,
+      `Check both values in the original equation: the solutions are ${answerText}.`,
+    ],
   };
 };
 
@@ -2481,6 +2902,12 @@ const findCompletingConstant: TemplateBuilder = (rng, format) => {
     prompt: `What number completes the square? x² + ${b}x + ?`,
     answer,
     explanation: `Take half of the x-coefficient (${b} ÷ 2 = ${h}) and square it: ${h}² = ${answer}. Then x² + ${b}x + ${answer} = ${formatLinearFactor(1, h)}².`,
+    steps: [
+      `Start with x² + ${b}x and look only at the x-coefficient: ${b}.`,
+      `Halve it: ${b} ÷ 2 = ${h}.`,
+      `Square the result: ${h}² = ${answer}.`,
+      `Check: x² + ${b}x + ${answer} = ${formatLinearFactor(1, h)}².`,
+    ],
     distractors: [b, h, 2 * h, h * h + 1, h * h - 1, b * b, b * 2],
   });
 };
@@ -2508,6 +2935,12 @@ const rewriteCompletedSquare: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Half of the x-coefficient ${signedText(2 * h)} is ${signedText(h)}, and squaring it gives ${h * h}, which matches the constant. So ${expression} = ${answer}.`,
+    steps: [
+      `A perfect-square trinomial follows the pattern x² + 2hx + h² = (x + h)².`,
+      `Compare the x-coefficient: 2h = ${signedText(2 * h)}, so h = ${signedText(h)}.`,
+      `Check the constant: h² = (${signedText(h)})² = ${h * h}, which matches the last term.`,
+      `Write the perfect square: ${expression} = ${answer}.`,
+    ],
   };
 };
 
@@ -2538,6 +2971,13 @@ const solveByCompletingSquare: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Move the constant: x² + ${2 * h}x = ${signedText(-c)}. Half of ${2 * h} is ${h}, so add ${h * h} to both sides: ${formatLinearFactor(1, h)}² = ${m * m}. Take square roots: x + ${h} = ±${m}, so x = ${signedText(-h)} ± ${m}. That gives ${answer}.`,
+    steps: [
+      `Move the constant to the right side: x² + ${2 * h}x = ${signedText(-c)}.`,
+      `Take half of the x-coefficient and square it: (${2 * h} ÷ 2)² = ${h}² = ${h * h}. Add ${h * h} to both sides.`,
+      `Write the left side as a perfect square and simplify the right: ${formatLinearFactor(1, h)}² = ${m * m}.`,
+      `Take the square root of both sides, keeping both signs: x + ${h} = ±${m}.`,
+      `Solve for x: x = ${signedText(-h)} ± ${m}, which gives x = ${signedText(low)} or x = ${signedText(high)}.`,
+    ],
   };
 };
 
@@ -2552,6 +2992,12 @@ const discriminantValue: TemplateBuilder = (rng, format) => {
     prompt: `What is the discriminant of ${formatQuadratic(a, b, c)}?`,
     answer,
     explanation: `For ${formatQuadratic(a, b, c)}, a = ${a}, b = ${signedText(b)}, and c = ${signedText(c)}. The discriminant is b² − 4ac = (${signedText(b)})² − 4(${a})(${signedText(c)}) = ${b * b} − ${4 * a * c} = ${signedText(answer)}.`,
+    steps: [
+      `Identify the coefficients in ${formatQuadratic(a, b, c)} = 0: a = ${a}, b = ${signedText(b)}, c = ${signedText(c)}.`,
+      `Square b: b² = ${paren(b)}² = ${b * b}.`,
+      `Compute 4ac: 4 · ${a} · ${paren(c)} = ${signedText(4 * a * c)}.`,
+      `Subtract: b² − 4ac = ${b * b} − ${paren(4 * a * c)} = ${signedText(answer)}.`,
+    ],
     allowNegative: true,
     distractors: [b * b + 4 * a * c, 4 * a * c - b * b, answer + 1, answer - 1, -answer, b * b],
   });
@@ -2598,6 +3044,12 @@ const discriminantNature: TemplateBuilder = (rng) => {
     answer,
     options: rng.shuffle(options),
     explanation: `The discriminant is b² − 4ac = (${signedText(b)})² − 4(${a})(${signedText(c)}) = ${signedText(D)}. Since the discriminant is ${D > 0 ? "positive" : D === 0 ? "zero" : "negative"}, the equation has ${answer.toLowerCase()}.`,
+    steps: [
+      `Identify the coefficients in ${formatQuadratic(a, b, c)} = 0: a = ${a}, b = ${signedText(b)}, c = ${signedText(c)}.`,
+      `Compute the discriminant: b² − 4ac = (${signedText(b)})² − 4 · ${a} · ${paren(c)} = ${b * b} − ${paren(4 * a * c)} = ${signedText(D)}.`,
+      "Read the sign: D > 0 gives two real solutions, D = 0 gives one real solution, and D < 0 gives no real solutions.",
+      `Here D = ${signedText(D)} is ${D > 0 ? "positive" : D === 0 ? "zero" : "negative"}, so the equation has ${answer.toLowerCase()}.`,
+    ],
   };
 };
 
@@ -2628,6 +3080,13 @@ const solveByQuadraticFormula: TemplateBuilder = (rng) => {
       rng,
     ),
     explanation: `Here a = ${a}, b = ${signedText(b)}, and c = ${signedText(c)}. The discriminant is b² − 4ac = ${discriminant}, and √${discriminant} = ${sqrtDiscriminant}. The quadratic formula gives x = (−b ± √D)/(2a) = (${signedText(-b)} ± ${sqrtDiscriminant})/${2 * a}, which simplifies to ${answer}.`,
+    steps: [
+      `The equation is already in standard form. Read the coefficients: a = ${a}, b = ${signedText(b)}, c = ${signedText(c)}.`,
+      `Compute the discriminant: b² − 4ac = (${signedText(b)})² − 4 · ${a} · ${paren(c)} = ${discriminant}.`,
+      `Substitute into the quadratic formula: x = (−b ± √D)/(2a) = (${signedText(-b)} ± √${discriminant})/${2 * a}.`,
+      `Simplify the radical: √${discriminant} = ${sqrtDiscriminant}. Split the ± into two cases: x = (${signedText(-b)} + ${sqrtDiscriminant})/${2 * a} and x = (${signedText(-b)} − ${sqrtDiscriminant})/${2 * a}.`,
+      `Simplify each case: the two solutions are x = ${signedText(low)} and x = ${signedText(high)}, so ${answer}.`,
+    ],
   };
 };
 

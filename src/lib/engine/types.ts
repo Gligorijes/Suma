@@ -21,7 +21,13 @@ export interface Question {
   /** Canonical answer. For choice questions, this is the exact option text. */
   answer: string;
   options?: string[];
+  /** Short one-line takeaway shown in the feedback bar. */
   explanation: string;
+  /**
+   * Numbered worked solution for multi-step procedures. When present, the
+   * lesson player shows the full breakdown under the question after answering.
+   */
+  steps?: string[];
   visual?: FractionVisual;
   inputMode?: "numeric" | "text" | "decimal";
   placeholder?: string;

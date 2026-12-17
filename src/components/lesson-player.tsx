@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -11,10 +10,13 @@ import {
 } from "react";
 import {
   ArrowRight,
+  BookOpen,
   Check,
+  ListChecks,
   LockKeyhole,
   RotateCcw,
   Sparkles,
+  TriangleAlert,
   Trophy,
   X,
   Zap,
@@ -24,6 +26,7 @@ import { useApp } from "@/components/app-provider";
 import { FractionBar } from "@/components/fraction-bar";
 import { MathText } from "@/components/math-text";
 import { getLessonById, getNextLesson, getPreviousTopic, lessonHref } from "@/lib/courses";
+import { getLessonMethod, type LessonMethod } from "@/lib/methods";
 import { hasAnswerInput, sanitizeTypedAnswer } from "@/lib/engine/check-answer";
 import { generateLessonQuestions } from "@/lib/engine/generator";
 import {
@@ -46,12 +49,18 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const [session, setSession] = useState<LessonState | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [input, setInput] = useState("");
+  const [methodOpen, setMethodOpen] = useState(true);
   const completedRef = useRef(false);
   const continueButtonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const solutionRef = useRef<HTMLElement>(null);
+  const feedbackBarRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<() => void>(() => {});
 
   const status = context ? getLessonStatus(progress, lessonId) : null;
   const unlocked = status?.unlocked ?? false;
+  const method = context ? getLessonMethod(context.lesson.id) : null;
 
   // Build a fresh set of questions once this lesson is known to be unlocked.
   useEffect(() => {
@@ -74,15 +83,45 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const current = session && session.status === "answering" ? currentItem(session) : null;
   const feedback = session?.status === "feedback" ? session.feedback : null;
   const answeringId = current?.id ?? null;
+  const showMethodView =
+    ready && unlocked && methodOpen && method !== null && session?.status !== "complete";
+  const feedbackKey = feedback
+    ? `${feedback.item.id}:${feedback.correct ? "correct" : "wrong"}`
+    : null;
 
-  const handleContinue = useCallback(() => {
+  // Focus the method's primary button when the briefing opens so keyboard users can start quickly.
+  useEffect(() => {
+    if (showMethodView) startButtonRef.current?.focus({ preventScroll: true });
+  }, [showMethodView]);
+
+  // When a detailed solution appears under the question, bring it into view above the fixed bar.
+  useEffect(() => {
+    if (!feedbackKey) return;
+    const card = solutionRef.current;
+    const bar = feedbackBarRef.current;
+    if (!card || !bar) return;
+    const frame = window.requestAnimationFrame(() => {
+      const cardRect = card.getBoundingClientRect();
+      const barTop = bar.getBoundingClientRect().top;
+      const hiddenBelow = cardRect.bottom - (barTop - 14);
+      if (hiddenBelow <= 0) return;
+      const roomAbove = cardRect.top - 80;
+      const delta = Math.min(hiddenBelow, Math.max(0, roomAbove));
+      if (delta <= 0) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({ top: delta, behavior: reduceMotion ? "auto" : "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [feedbackKey]);
+
+  function handleContinue() {
     if (!session || session.status !== "feedback") return;
     setSession(continueLesson(session));
     setSelected(null);
     setInput("");
-  }, [session]);
+  }
 
-  const submit = useCallback(() => {
+  function submit() {
     if (!session || session.status !== "answering") return;
     const item = currentItem(session);
     if (!item) return;
@@ -105,15 +144,17 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
         : undefined,
     );
     setSession(outcome.state);
-  }, [session, selected, input, recordAnswer]);
+  }
 
-  const handleSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      submit();
-    },
-    [submit],
-  );
+  // Keep the keyboard handler pointing at the latest submit closure without re-binding listeners.
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submit();
+  }
 
   // Move focus after feedback appears and when a new question begins.
   const statusKey = session?.status ?? "idle";
@@ -150,12 +191,12 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
       }
       if (event.key === "Enter" && selected !== null && !target?.closest("button, a")) {
         event.preventDefault();
-        submit();
+        submitRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [session, current, selected, submit]);
+  }, [session, current, selected]);
 
   if (!context) {
     return (
@@ -184,10 +225,12 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
     "--topic-color-deep": topic.theme.accentDeep,
   } as CSSProperties;
 
-  const showLoading = !ready || (unlocked && !session);
+  const showLoading = !ready || (unlocked && !session && !showMethodView);
   const showLocked = ready && !unlocked;
   const showComplete = ready && session?.status === "complete";
-  const showQuestion = ready && session && session.status !== "complete" && (current || feedback);
+  const showQuestion =
+    !showMethodView && ready && session && session.status !== "complete" && (current || feedback);
+  const hasProgress = Boolean(session && (session.mastered.length > 0 || session.retries > 0));
 
   return (
     <div className="lesson-shell relative flex min-h-screen flex-col bg-paper bg-grid" style={shellStyle}>
@@ -216,9 +259,27 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
               ))}
             </div>
             <p className="mt-1.5 hidden font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-soft sm:block">
-              {session ? `${masteredSet.size} of ${session.totalInitial} mastered` : "Lesson progress"}
+              {showMethodView
+                ? "The method · read first"
+                : session
+                  ? `${masteredSet.size} of ${session.totalInitial} mastered`
+                  : "Lesson progress"}
             </p>
           </div>
+
+          {ready && unlocked && method && session?.status !== "complete" ? (
+            <button
+              type="button"
+              onClick={() => setMethodOpen((open) => !open)}
+              className="icon-btn shrink-0"
+              style={showMethodView ? { background: "var(--color-sun)" } : undefined}
+              aria-label={showMethodView ? "Back to practice" : "Show the method"}
+              aria-pressed={showMethodView}
+              title={showMethodView ? "Back to practice" : "Show the method"}
+            >
+              <BookOpen size={18} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          ) : null}
 
           <div
             className="hard-sm flex h-10 shrink-0 items-center gap-1.5 rounded-full border-2 border-ink bg-cream px-3 font-mono text-xs font-bold text-ink"
@@ -245,12 +306,23 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
         />
       ) : null}
 
+      {showMethodView && method ? (
+        <MethodBriefing
+          topic={topic}
+          lessonNumber={lesson.number}
+          method={method}
+          hasProgress={hasProgress}
+          startRef={startButtonRef}
+          onStart={() => setMethodOpen(false)}
+        />
+      ) : null}
+
       {showQuestion && session ? (
         <>
           <main
             className={clsx(
               "mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-8 sm:px-6 sm:pt-12",
-              feedback ? "pb-72 sm:pb-56" : "pb-44 sm:pb-36",
+              feedback ? "pb-[21rem] sm:pb-72" : "pb-44 sm:pb-36",
             )}
           >
             {displayItem ? (
@@ -268,6 +340,14 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                 onSubmit={handleSubmit}
               />
             ) : null}
+
+            {feedback?.item.steps && feedback.item.steps.length > 1 ? (
+              <StepSolution
+                steps={feedback.item.steps}
+                correct={feedback.correct}
+                cardRef={solutionRef}
+              />
+            ) : null}
           </main>
 
           {feedback && session.status === "feedback" ? (
@@ -275,6 +355,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
               feedback={feedback}
               willComplete={session.queue.length === 0}
               continueRef={continueButtonRef}
+              barRef={feedbackBarRef}
               onContinue={handleContinue}
             />
           ) : (
@@ -382,6 +463,240 @@ function LockedView({
         </div>
       </div>
     </main>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Method briefing                                                     */
+/* ------------------------------------------------------------------ */
+
+function MethodBriefing({
+  topic,
+  lessonNumber,
+  method,
+  hasProgress,
+  startRef,
+  onStart,
+}: {
+  topic: NonNullable<ReturnType<typeof getLessonById>>["topic"];
+  lessonNumber: string;
+  method: LessonMethod;
+  hasProgress: boolean;
+  startRef: React.RefObject<HTMLButtonElement | null>;
+  onStart: () => void;
+}) {
+  const actionLabel = hasProgress ? "Back to practice" : "Start practice · 10 questions";
+
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+      <div className="animate-fade-up">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="eyebrow text-ink-soft">
+            <span
+              className="inline-block h-2.5 w-2.5 rounded-full border-[1.5px] border-ink"
+              style={{ background: "var(--topic-color)" }}
+              aria-hidden="true"
+            />
+            {topic.title} · Lesson {lessonNumber} · The method
+          </p>
+          <button
+            type="button"
+            onClick={onStart}
+            className="inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full px-2 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft underline decoration-ink/25 decoration-2 underline-offset-4 transition-colors hover:text-ink"
+          >
+            {hasProgress ? "Back to practice" : "Skip to practice"}
+            <ArrowRight size={13} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+        </div>
+
+        <h1 className="mt-4 font-display text-[clamp(2.1rem,6vw,3.1rem)] font-extrabold leading-[1.04] tracking-[-0.048em] text-ink">
+          {method.title}
+        </h1>
+        <p className="mt-4 max-w-2xl text-[1.05rem] leading-relaxed text-ink-soft">
+          <MathText text={method.idea} />
+        </p>
+      </div>
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-[1.03fr_0.97fr] lg:items-start lg:gap-6">
+        <section
+          aria-labelledby="method-recipe-heading"
+          className="hard animate-fade-up rounded-[1.6rem] border-2 border-ink bg-cream p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-3">
+            <span className="hard-sm grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink bg-sun">
+              <ListChecks size={19} strokeWidth={2.5} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                The recipe
+              </p>
+              <h2
+                id="method-recipe-heading"
+                className="font-display text-[1.35rem] font-extrabold leading-tight tracking-[-0.025em] text-ink"
+              >
+                How to do it, step by step
+              </h2>
+            </div>
+          </div>
+          <ol className="mt-5 space-y-4">
+            {method.steps.map((step, index) => (
+              <li key={index} className="flex gap-3.5">
+                <span className="hard-sm mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper font-mono text-[11px] font-bold text-ink">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-display text-[1.04rem] font-bold leading-snug tracking-[-0.01em] text-ink">
+                    {step.title}
+                  </p>
+                  <p className="mt-1 text-[0.94rem] leading-relaxed text-ink-soft">
+                    <MathText text={step.detail} />
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <div className="animate-fade-up space-y-5">
+          <section
+            aria-labelledby="method-example-heading"
+            className="hard overflow-hidden rounded-[1.6rem] border-2 border-ink bg-cream"
+          >
+            <div
+              className="bg-grid-fine border-b-2 border-ink px-5 py-4 sm:px-6"
+              style={{ backgroundColor: topic.theme.soft }}
+            >
+              <p className="eyebrow" style={{ color: topic.theme.accentDeep }}>
+                <span className="eyebrow-dot" aria-hidden="true" />
+                Worked example
+              </p>
+              <h2
+                id="method-example-heading"
+                className="mt-2 font-display text-[1.4rem] font-extrabold leading-snug tracking-[-0.03em] text-ink"
+              >
+                <MathText text={method.example.problem} />
+              </h2>
+            </div>
+            <div className="px-5 py-5 sm:px-6">
+              <ol className="space-y-4">
+                {method.example.lines.map((line, index) => (
+                  <li key={index} className="grid grid-cols-[1.35rem_1fr] gap-x-2">
+                    <span
+                      className="pt-1 font-mono text-[10px] font-bold text-ink/40"
+                      aria-hidden="true"
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 border-l-2 border-ink/10 pl-3">
+                      <p className="font-display text-[1.1rem] font-bold leading-snug tracking-[-0.01em] text-ink">
+                        <MathText text={line.work} />
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                        <MathText text={line.note} />
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="hard-sm mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-ink px-4 py-3 text-cream">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-cream/65">
+                  Answer
+                </span>
+                <span className="text-right font-display text-lg font-extrabold leading-tight text-sun">
+                  <MathText text={method.example.answer} />
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <aside className="hard-sm flex gap-3 rounded-[1.4rem] border-2 border-ink bg-coral-soft p-4 sm:p-5">
+            <span
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink bg-cream"
+              aria-hidden="true"
+            >
+              <TriangleAlert size={16} strokeWidth={2.6} />
+            </span>
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink">
+                Watch out
+              </p>
+              <p className="mt-1 text-[0.93rem] leading-relaxed text-ink/80">
+                <MathText text={method.watchOut} />
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-center text-sm leading-relaxed text-ink-soft sm:text-left">
+          You can reopen the method any time during practice. Tap the book icon in the top bar.
+        </p>
+        <button
+          ref={startRef}
+          type="button"
+          onClick={onStart}
+          className="btn btn-primary btn-lg w-full shrink-0 sm:w-auto"
+        >
+          {actionLabel}
+          <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Detailed step-by-step solution                                      */
+/* ------------------------------------------------------------------ */
+
+function StepSolution({
+  steps,
+  correct,
+  cardRef,
+}: {
+  steps: string[];
+  correct: boolean;
+  cardRef: React.RefObject<HTMLElement | null>;
+}) {
+  return (
+    <section
+      ref={cardRef}
+      aria-label="Step-by-step solution"
+      className="hard animate-fade-up mt-7 scroll-mt-24 rounded-[1.5rem] border-2 border-ink bg-cream p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={clsx(
+              "hard-sm grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-ink",
+              correct ? "bg-mint-soft" : "bg-coral-soft",
+            )}
+            aria-hidden="true"
+          >
+            <ListChecks size={17} strokeWidth={2.6} />
+          </span>
+          <h2 className="font-display text-xl font-extrabold tracking-[-0.025em] text-ink">
+            Step-by-step solution
+          </h2>
+        </div>
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+          {steps.length} steps
+        </span>
+      </div>
+      <ol className="mt-4 space-y-3">
+        {steps.map((step, index) => (
+          <li key={index} className="flex gap-3">
+            <span className="hard-sm mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-sun font-mono text-[11px] font-bold text-ink">
+              {index + 1}
+            </span>
+            <p className="min-w-0 pt-0.5 text-[0.96rem] leading-relaxed text-ink/85">
+              <MathText text={step} />
+            </p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -656,15 +971,18 @@ function FeedbackBar({
   feedback,
   willComplete,
   continueRef,
+  barRef,
   onContinue,
 }: {
   feedback: LessonFeedback;
   willComplete: boolean;
   continueRef: React.RefObject<HTMLButtonElement | null>;
+  barRef: React.RefObject<HTMLDivElement | null>;
   onContinue: () => void;
 }) {
   return (
     <div
+      ref={barRef}
       className={clsx(
         "feedback-bar animate-fade-up fixed inset-x-0 bottom-0 z-40",
         feedback.correct ? "bg-mint-soft" : "bg-rose",

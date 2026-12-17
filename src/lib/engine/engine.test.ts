@@ -1009,6 +1009,37 @@ describe("question templates", () => {
     }
   });
 
+  it("gives every detailed-topic question a numbered step-by-step solution", () => {
+    const detailedTopics = new Set(["decimals-percents", "pre-algebra", "algebra", "quadratics"]);
+    let detailedCount = 0;
+    for (const { topic, lesson } of ALL_LESSONS) {
+      const isDetailed = detailedTopics.has(topic.slug);
+      for (const seed of SEEDS.slice(0, 12)) {
+        for (const question of generateLessonQuestions(lesson, seed)) {
+          if (isDetailed) {
+            expect(Array.isArray(question.steps), `${lesson.id} ${question.templateId} missing steps`).toBe(true);
+            expect(question.steps!.length, `${lesson.id} ${question.templateId}`).toBeGreaterThanOrEqual(2);
+            for (const step of question.steps!) {
+              expect(step.trim().length, `${lesson.id} ${question.templateId} empty step`).toBeGreaterThan(0);
+            }
+            detailedCount++;
+          } else {
+            expect(question.steps, `${lesson.id} ${question.templateId} should stay quick`).toBeUndefined();
+          }
+        }
+      }
+    }
+    // 16 lessons across the four detailed topics × 12 seeds × 10 questions.
+    expect(detailedCount).toBe(16 * 12 * 10);
+  });
+
+  it("rejects a question whose steps are malformed", () => {
+    const base = generateDemoQuestion(SEEDS[0]);
+    expect(() => assertValidQuestion({ ...base, steps: ["Only one step"] })).toThrow(/at least two steps/);
+    expect(() => assertValidQuestion({ ...base, steps: ["First", "   "] })).toThrow(/empty step/);
+    expect(() => assertValidQuestion({ ...base, steps: ["First", "Second"] })).not.toThrow();
+  });
+
   it("generates a valid interactive demo question", () => {
     for (const seed of SEEDS.slice(0, 20)) {
       const question = generateDemoQuestion(seed);

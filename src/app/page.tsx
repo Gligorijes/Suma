@@ -55,8 +55,8 @@ const steps = [
   },
   {
     number: "03",
-    title: "Get the why",
-    body: "Right or wrong, a short explanation shows the move. Missed questions show the correct answer too.",
+    title: "See the steps",
+    body: "Every lesson opens with the method and a worked example. Then each answer gets a clear explanation—and numbered steps for multi-step problems.",
     tone: "bg-coral-soft",
   },
   {
