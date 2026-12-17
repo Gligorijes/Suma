@@ -3,7 +3,7 @@
 > Ovaj dokument je napisan tako da možeš da nastaviš rad sa **drugog računara** (novi klon repozitorijuma, nova OpenCode sesija) bez izgubljenog konteksta.
 >
 > **Poslednje ažuriranje:** 17. 12. 2026.
-> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `H25 commit` (Faza H2.5 — vežba, dijagrami i postupak)
+> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `6211e6c` (Faza H2.5 — vežba, dijagrami i postupak)
 > **Stanje:** `npm run check` prolazi (81 test u 10 fajlova), `npm run build` prolazi (246 statičkih stranica). **Završeni: Faza A (kvizovi za Gradivo 1–8), Faza H1 („Generalno učenje“ hub `/ucenje`), Faza H2 (kompletna srednja škola 1–4: 4 razreda, 19 modula, 89 lekcija, 445 kviz pitanja) i Faza H2.5 (vežba od 10 pitanja po lekciji, 140 dijagrama, postupak pre/posle odgovora i pregled postupaka).** Sledeći glavni prioritet: **H3 — prijemni za FTN/PMF** (pa H4 dijagnostika i H5 mastery).
 
 ---
@@ -159,7 +159,7 @@ npm run build      # produkcioni build
 | `a9c8444` | **Faza A — kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
 | `ec99ba3` | **Faza H1 — „Generalno učenje“ hub `/ucenje`:** dashboard napretka iz `suma.gradivo.v1`, roadmap 3 faze / 4 razreda srednje škole (19 modula, 89 lekcija u planu), FTN i PMF smerovi, novi nav link „Učenje“ (lg breakpoint), 5 novih testova (66 ukupno), docs |
 | `7a9d9ef` | **Faza H2 — kompletna srednja škola 1–4:** 4 razreda / 19 modula / 89 lekcija + 445 kviz pitanja (`src/lib/srednja/`), rute `/ucenje/srednja-skola/[year]/[lesson]`, deljeni `QuizRunner` + `SrednjaQuiz`, `s1/…`–`s4/…` ključevi u `suma.gradivo.v1`, dashboard 12 nivoa / 177 lekcija, `/ucenje` hub sa živim linkovima, sitemap/footer/home, 5 novih testova (71 ukupno), docs |
-| `H25 commit` | **Faza H2.5 — vežba, dijagrami i postupak:** 10-pitanja vežba po lekciji (`GradivoPractice` iz dupliranog plana + `SrednjaPractice` iz 5 novih pitanja po lekciji, 445 novih = 890 autorskih HS pitanja), `practice` mapa u `suma.gradivo.v1` (best/attempts odvojeni od kviza i dashboarda), faze pomoći „Pomoć: prvi korak“ → „Prikaži ceo postupak“ i „Pregled postupaka“ u `QuizRunner`, 140 dijagrama kroz 26 tipova (inline SVG, bez klijentskog JS-a) na `#dijagram` sekcijama, 10 novih testova (81 ukupno u 10 fajlova), docs |
+| `6211e6c` | **Faza H2.5 — vežba, dijagrami i postupak:** 10-pitanja vežba po lekciji (`GradivoPractice` iz dupliranog plana + `SrednjaPractice` iz 5 novih pitanja po lekciji, 445 novih = 890 autorskih HS pitanja), `practice` mapa u `suma.gradivo.v1` (best/attempts odvojeni od kviza i dashboarda), faze pomoći „Pomoć: prvi korak“ → „Prikaži ceo postupak“ i „Pregled postupaka“ u `QuizRunner`, 140 dijagrama kroz 26 tipova (inline SVG, bez klijentskog JS-a) na `#dijagram` sekcijama, 10 novih testova (81 ukupno u 10 fajlova), docs |
 
 ---
 
