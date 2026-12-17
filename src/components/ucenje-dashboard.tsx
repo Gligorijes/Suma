@@ -194,12 +194,13 @@ export function UcenjeDashboard({ levelMeta }: { levelMeta: UcenjeLevelMeta[] })
                   Sve lekcije su savladane sa 5/5!
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-paper/75">
-                  I osnovna i cela srednja škola su prošle sa savršenim skorom. Sledeći korak je
-                  priprema za prijemni — FTN, PMF i srodni fakulteti.
+                  I osnovna i cela srednja škola su prošle sa savršenim skorom. Sledeći korak je prijemni
+                  modul — tematske zbirke, simulacije pod vremenom i beležnik grešaka za FTN, PMF i srodne
+                  fakultete.
                 </p>
                 <div className="mt-auto pt-5">
                   <Link href="#prijemni" className="btn btn-sun w-full sm:w-auto">
-                    Pogledaj pripremu za prijemni
+                    Otvori prijemni modul
                     <ArrowRight size={17} strokeWidth={2.6} aria-hidden="true" />
                   </Link>
                 </div>

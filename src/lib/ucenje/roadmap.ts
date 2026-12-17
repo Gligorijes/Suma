@@ -6,8 +6,9 @@
  * (88 lessons). Stage 2 (high-school years 1–4) is fully implemented as the
  * `src/lib/srednja` dataset with lessons and 5-question quizzes (89 lessons,
  * 19 modules); the module/lesson lists below are the roadmap those live
- * lessons are validated against. Stage 3 (FTN/PMF entrance prep) is the
- * remaining authored plan for a later phase.
+ * lessons are validated against. Stage 3 (FTN/PMF entrance prep) is
+ * implemented in `src/lib/prijemni` with thematic problem sets, timed
+ * simulations and an error notebook.
  */
 
 export interface UcenjeModule {
@@ -77,10 +78,10 @@ export const UCENJE_STAGES: UcenjeStage[] = [
     number: "03",
     title: "Prijemni za FTN i PMF",
     range: "Završna priprema",
-    status: "planned",
-    statusLabel: "Sledeća faza",
+    status: "available",
+    statusLabel: "Dostupno",
     summary:
-      "Završna priprema posle srednje škole: zadaci sa prijemnih rokova, tematske zbirke, simulacije pod vremenom i analiza grešaka — da prijemni postane rutina, a ne stres.",
+      "Prijemni modul: 5 tematskih oblasti sa 40 prijemnih zadataka i postupcima, 3 simulacije pod vremenom, beležnik grešaka i individualni plan ponavljanja — sve lokalno u pregledaču.",
   },
 ];
 

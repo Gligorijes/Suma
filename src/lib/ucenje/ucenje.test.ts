@@ -93,11 +93,13 @@ const FAKE_KEYS = FAKE_LEVELS.flatMap((level) => level.lessons.map((lesson) => l
 describe("Generalno učenje roadmap", () => {
   it("defines three stages, four high-school years, faculty tracks and the study loop", () => {
     expect(UCENJE_STAGES.map((stage) => stage.id)).toEqual(["osnovna", "srednja", "prijemni"]);
-    expect(UCENJE_STAGES.map((stage) => stage.status)).toEqual(["available", "available", "planned"]);
-    expect(UCENJE_STAGES.map((stage) => stage.statusLabel)).toEqual(["Dostupno", "Dostupno", "Sledeća faza"]);
+    expect(UCENJE_STAGES.map((stage) => stage.status)).toEqual(["available", "available", "available"]);
+    expect(UCENJE_STAGES.map((stage) => stage.statusLabel)).toEqual(["Dostupno", "Dostupno", "Dostupno"]);
     expect(UCENJE_STAGES[1].range).toBe("1–4. razred");
     expect(UCENJE_STAGES[1].summary).toContain("89 lekcija");
     expect(UCENJE_STAGES[0].summary).toContain("88");
+    expect(UCENJE_STAGES[2].summary).toContain("40 prijemnih zadataka");
+    expect(UCENJE_STAGES[2].summary).toContain("3 simulacije");
 
     expect(HIGH_SCHOOL_YEARS.map((year) => year.year)).toEqual([1, 2, 3, 4]);
     const moduleIds = new Set<string>();

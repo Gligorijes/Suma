@@ -311,9 +311,9 @@ export default function SrednjaSkolaPage() {
                   Prijemni za FTN i PMF — kada gradivo već stoji.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-paper/75">
-                  Kad prođeš svih {SREDNJA_LESSON_COUNT} lekcija i kvizova, sledi završna priprema:
-                  tematski prijemni zadaci, simulacije pod vremenom i analiza grešaka. Na stranici
-                  Generalno učenje vidiš ceo put i svoj napredak.
+                  Kad prođeš svih {SREDNJA_LESSON_COUNT} lekcija i kvizova, sledi prijemni modul:
+                  40 tematskih prijemnih zadataka sa postupcima, 3 simulacije pod vremenom i beležnik
+                  grešaka. Na stranici Generalno učenje vidiš ceo put i svoj napredak.
                 </p>
                 <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-paper/80">
                   {["Bez praznina u gradivu", "Svaki tip zadatka kao rutina", "Mirna glava pod vremenom"].map(
@@ -327,8 +327,8 @@ export default function SrednjaSkolaPage() {
                 </ul>
               </div>
               <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-                <Link href="/ucenje#prijemni" className="btn btn-sun">
-                  Prijemni — plan
+                <Link href="/ucenje/prijemni" className="btn btn-sun">
+                  Otvori prijemni modul
                   <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
                 </Link>
                 <Link href="/ucenje" className="btn btn-secondary">

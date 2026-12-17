@@ -10,6 +10,12 @@ import {
   getSrednjaEntries,
   srednjaYearHref,
 } from "@/lib/srednja";
+import {
+  PRIJEMNI_AREA_COUNT,
+  PRIJEMNI_ERRORS_HREF,
+  PRIJEMNI_SIMULATION_COUNT,
+  PRIJEMNI_TASK_COUNT,
+} from "@/lib/prijemni";
 import { buildUcenjeLevelMeta } from "@/lib/ucenje/meta";
 import {
   CORE_GOALS,
@@ -22,7 +28,7 @@ import { OG_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/site";
 
 const TITLE = "Generalno učenje — od 1. razreda do prijemnog za FTN i PMF";
 const DESCRIPTION =
-  "Kompletan put učenja matematike: 88 lekcija i kvizova za 1–8. razred, 89 lekcija i kvizova za sve 4 godine srednje škole i priprema za prijemni iz matematike za FTN, PMF i srodne fakultete.";
+  "Kompletan put učenja matematike: 88 lekcija i kvizova za 1–8. razred, 89 lekcija i kvizova za sve 4 godine srednje škole i prijemni modul za FTN i PMF sa 40 prijemnih zadataka, 3 simulacije pod vremenom i beležnikom grešaka.";
 const UCENJE_LESSON_COUNT = GRADIVO_LESSON_COUNT + SREDNJA_LESSON_COUNT;
 
 export const metadata: Metadata = {
@@ -436,7 +442,7 @@ export default function UcenjePage() {
             <div className="max-w-3xl">
               <p className="eyebrow text-sun">
                 <span className="h-2 w-2 rounded-full bg-sun" aria-hidden="true" />
-                Faza 3 · Završna priprema · U pripremi
+                Faza 3 · Prijemni za FTN i PMF · Dostupno
               </p>
               <h2
                 id="prijemni-heading"
@@ -445,16 +451,26 @@ export default function UcenjePage() {
                 Prijemni za FTN i PMF — kao rutina, ne kao stres.
               </h2>
               <p className="mt-4 text-[1.02rem] leading-relaxed text-paper/75">
-                Sada kada su cela osnovna i cela srednja škola dostupne, sledeći korak je završna
-                priprema: da na prijemnom iz matematike već znaš svaki tip zadatka, da znaš kojim redom
-                da ih rešavaš i da ti ostane vremena da sve proveriš. Priprema će se sastojati od
-                tematskih zadataka, simulacija pod vremenom i analize grešaka.
+                Prijemni modul je tu: {PRIJEMNI_AREA_COUNT} tematskih oblasti sa {PRIJEMNI_TASK_COUNT} prijemnih
+                zadataka i postupcima, {PRIJEMNI_SIMULATION_COUNT} simulacije pod vremenom (FTN, PMF i završna proba),
+                beležnik grešaka i individualni plan ponavljanja. Sve se čuva lokalno u pregledaču — da na prijemnom
+                već znaš svaki tip zadatka, kojim redom da ih rešavaš i da ti ostane vremena za proveru.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
-                <span className="chip border-paper/40 bg-transparent text-paper">Zadaci sa prijemnih rokova</span>
-                <span className="chip border-paper/40 bg-transparent text-paper">Simulacije pod vremenom</span>
-                <span className="chip border-paper/40 bg-transparent text-paper">Analiza grešaka</span>
+                <span className="chip border-paper/40 bg-transparent text-paper">{PRIJEMNI_AREA_COUNT} oblasti · {PRIJEMNI_TASK_COUNT} zadataka</span>
+                <span className="chip border-paper/40 bg-transparent text-paper">{PRIJEMNI_SIMULATION_COUNT} simulacije pod vremenom</span>
+                <span className="chip border-paper/40 bg-transparent text-paper">Beležnik grešaka</span>
                 <span className="chip border-paper/40 bg-transparent text-paper">Individualni plan ponavljanja</span>
+              </div>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link href="/ucenje/prijemni" className="btn btn-sun">
+                  Otvori prijemni modul
+                  <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
+                </Link>
+                <Link href={PRIJEMNI_ERRORS_HREF} className="btn btn-secondary">
+                  Beležnik grešaka
+                  <ArrowUpRight size={18} strokeWidth={2.6} aria-hidden="true" />
+                </Link>
               </div>
             </div>
 
@@ -536,20 +552,20 @@ export default function UcenjePage() {
                 Počni odmah
               </p>
               <h2 className="mt-3 font-display text-3xl font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-4xl">
-                Osnovna i srednja škola su cele tu. Prijemni je sledeći.
+                Osnovna, srednja škola i prijemni — sve na jednom mestu.
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/75">
-                Kreni od 1. razreda, pređi na srednju školu ili nastavi tamo gde si stao — svaka lekcija
-                se završava kvizom koji ti odmah kaže šta znaš, a šta treba još da utvrdiš.
+                Kreni od 1. razreda, pređi na srednju školu ili sedi na prijemni modul — svaka celina te vodi ka
+                ekstremnom predznanju i mirnoj glavi na prijemnom.
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-              <Link href="/gradivo/1" className="btn btn-primary">
-                Kreni od 1. razreda
+              <Link href="/ucenje/prijemni" className="btn btn-primary">
+                Prijemni modul
                 <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
               </Link>
-              <Link href="/ucenje/srednja-skola" className="btn btn-secondary">
-                Srednja škola
+              <Link href="/gradivo/1" className="btn btn-secondary">
+                Kreni od 1. razreda
                 <ArrowUpRight size={18} strokeWidth={2.6} aria-hidden="true" />
               </Link>
             </div>

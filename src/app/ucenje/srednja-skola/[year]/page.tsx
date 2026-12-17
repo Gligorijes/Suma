@@ -380,7 +380,7 @@ export default async function SrednjaYearPage({ params }: { params: Promise<{ ye
                 </Link>
               ) : (
                 <Link
-                  href="/ucenje#prijemni"
+                  href="/ucenje/prijemni"
                   className="hard-sm flex items-center justify-between gap-4 rounded-2xl border-2 border-ink bg-ink p-4 text-left text-cream"
                 >
                   <span>
