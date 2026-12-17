@@ -15,10 +15,17 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { GradivoPractice } from "@/components/gradivo-practice";
 import { GradivoQuiz } from "@/components/gradivo-quiz";
 import { GradivoText } from "@/components/gradivo-text";
+import { LessonDiagram } from "@/components/lesson-diagram";
 import { getLessonById, lessonHref } from "@/lib/courses";
-import { getGradivoQuizPlan, gradivoQuizQuestionCount } from "@/lib/gradivo/quiz/generator";
+import { getGradivoDiagram } from "@/lib/diagrams/lesson-map";
+import {
+  getGradivoQuizPlan,
+  gradivoQuizQuestionCount,
+  GRADIVO_PRACTICE_QUESTIONS_PER_LESSON,
+} from "@/lib/gradivo/quiz/generator";
 import {
   ALL_GRADIVO_LESSONS,
   getGradeTheme,
@@ -106,6 +113,7 @@ export default async function GradivoLessonPage({
   });
   const quizPlan = getGradivoQuizPlan(grade.grade, lesson.slug);
   const quizCount = quizPlan ? gradivoQuizQuestionCount(quizPlan) : 0;
+  const diagram = getGradivoDiagram(grade.grade, lesson.slug);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -156,7 +164,13 @@ export default async function GradivoLessonPage({
     { href: "#pravila", label: "Pravila" },
     { href: "#primeri", label: "Rešeni primeri" },
     { href: "#zapamti", label: "Zapamti" },
-    ...(quizPlan ? [{ href: "#proveri", label: "Proveri znanje" }] : []),
+    ...(diagram ? [{ href: "#dijagram", label: "Dijagram" }] : []),
+    ...(quizPlan
+      ? [
+          { href: "#proveri", label: "Proveri znanje" },
+          { href: "#vezba", label: "Vežba" },
+        ]
+      : []),
   ];
 
   return (
@@ -303,6 +317,22 @@ export default async function GradivoLessonPage({
                   </ul>
                 </section>
               </div>
+
+              {/* Diagram */}
+              {diagram ? (
+                <section id="dijagram" aria-labelledby="dijagram-heading" className="scroll-mt-24">
+                  <SectionHeading
+                    id="dijagram-heading"
+                    icon={<Compass size={20} strokeWidth={2.5} aria-hidden="true" />}
+                    tone="bg-lilac"
+                    label="Grafički prikaz"
+                    title="Dijagram koji objašnjava pojam"
+                  />
+                  <div className="mt-5">
+                    <LessonDiagram spec={diagram} id={`gradivo-${grade.grade}-${lesson.slug}`} />
+                  </div>
+                </section>
+              ) : null}
 
               {/* Rules */}
               <section id="pravila" aria-labelledby="pravila-heading" className="scroll-mt-24">
@@ -509,6 +539,22 @@ export default async function GradivoLessonPage({
                   />
                   <div className="mt-5">
                     <GradivoQuiz lessonKey={`${grade.grade}/${lesson.slug}`} plan={quizPlan} />
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 10-question practice round with fresh numbers */}
+              {quizPlan ? (
+                <section id="vezba" aria-labelledby="vezba-heading" className="scroll-mt-24">
+                  <SectionHeading
+                    id="vezba-heading"
+                    icon={<Sparkles size={20} strokeWidth={2.5} aria-hidden="true" />}
+                    tone="bg-cobalt-soft"
+                    label="Uvežbavanje"
+                    title={`Vežba: ${GRADIVO_PRACTICE_QUESTIONS_PER_LESSON} pitanja sa postupkom`}
+                  />
+                  <div className="mt-5">
+                    <GradivoPractice lessonKey={`${grade.grade}/${lesson.slug}`} plan={quizPlan} />
                   </div>
                 </section>
               ) : null}

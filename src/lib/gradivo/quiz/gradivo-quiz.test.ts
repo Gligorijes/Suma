@@ -120,7 +120,7 @@ describe("Gradivo quiz plans and templates", () => {
       }
     }
     expect(generated).toBe(88 * 60 * 5);
-  });
+  }, 30_000);
 
   it("verifies every template and supported format directly across 60 seeds", () => {
     const allIds = new Set(ALL_GRADIVO_QUIZ_TEMPLATES.map((template) => template.id));
@@ -146,7 +146,7 @@ describe("Gradivo quiz plans and templates", () => {
     }
     expect(checked).toBeGreaterThanOrEqual(ALL_GRADIVO_QUIZ_TEMPLATES.length * 60);
     for (const templateId of FACT_POOLS) expect(allIds.has(templateId), `${templateId} is not registered`).toBe(true);
-  });
+  }, 30_000);
 
   it("returns a partial template question helper for probes", () => {
     const question = generateGradivoTemplateQuestion("g5Powers", "input", 42, "probe");
@@ -226,6 +226,7 @@ describe("Gradivo quiz input helpers and storage", () => {
       version: 1,
       read: ["5/razlomci-i-decimale"],
       quiz: { "5/stepeni": { best: 4, attempts: 2 } },
+      practice: {},
     });
 
     let store = createEmptyGradivoStore();

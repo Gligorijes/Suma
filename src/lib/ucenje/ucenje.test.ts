@@ -225,6 +225,7 @@ describe("Generalno učenje progress", () => {
       version: 1,
       read: [],
       quiz: { "1/a": { best: 3, attempts: 0 }, "s1/f": { best: 5, attempts: 0 } },
+      practice: {},
     };
     const zero = computeUcenjeStats(FAKE_LEVELS, storeWithZeroAttempts);
     expect(zero.completed).toBe(0);

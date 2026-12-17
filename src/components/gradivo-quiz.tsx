@@ -14,6 +14,7 @@ export function GradivoQuiz({ lessonKey, plan }: { lessonKey: string; plan: Grad
     <QuizRunner
       lessonKey={lessonKey}
       total={gradivoQuizQuestionCount(plan)}
+      mode="quiz"
       createQuestions={(seed) => generateGradivoQuiz(plan, seed, lessonKey)}
     />
   );

@@ -4,13 +4,14 @@ import type { Question } from "@/lib/engine/types";
 import type { SrednjaQuizItem } from "./types";
 
 /**
- * Five-question quiz builder for high-school lessons. The questions and their
+ * Quiz and practice builders for high-school lessons. Questions and their
  * solutions are authored with each lesson; every attempt shuffles the question
  * order and the choice options, and the same seed always gives the same quiz.
  * Kept separate from `@/lib/srednja` content modules so the client quiz never
  * bundles lesson text.
  */
 export const SREDNJA_QUIZ_QUESTIONS = 5;
+export const SREDNJA_PRACTICE_QUESTIONS = 10;
 
 function itemToQuestion(item: SrednjaQuizItem, rng: Rng, id: string): Question {
   const isChoice = Array.isArray(item.options) && item.options.length > 0;
@@ -46,18 +47,37 @@ function itemToQuestion(item: SrednjaQuizItem, rng: Rng, id: string): Question {
   });
 }
 
+function buildQuestions(
+  lessonKey: string,
+  items: SrednjaQuizItem[],
+  count: number,
+  seed: number,
+  label: "quiz" | "practice",
+): Question[] {
+  if (items.length < count) {
+    throw new Error(`Srednja lesson ${lessonKey} needs at least ${count} ${label} items`);
+  }
+  const rng = new Rng(seed);
+  const chosen = rng.shuffle(items.map((item, index) => ({ item, index }))).slice(0, count);
+  return chosen.map(({ item }, questionIndex) =>
+    itemToQuestion(item, rng, `${lessonKey}:${questionIndex}`),
+  );
+}
+
 /** Build a fresh, shuffled 5-question quiz from a lesson's authored items. */
 export function buildSrednjaQuizQuestions(
   lessonKey: string,
   items: SrednjaQuizItem[],
   seed: number = createRandomSeed(),
 ): Question[] {
-  if (items.length < SREDNJA_QUIZ_QUESTIONS) {
-    throw new Error(`Srednja lesson ${lessonKey} needs at least ${SREDNJA_QUIZ_QUESTIONS} quiz items`);
-  }
-  const rng = new Rng(seed);
-  const chosen = rng.shuffle(items.map((item, index) => ({ item, index }))).slice(0, SREDNJA_QUIZ_QUESTIONS);
-  return chosen.map(({ item }, questionIndex) =>
-    itemToQuestion(item, rng, `${lessonKey}:${questionIndex}`),
-  );
+  return buildQuestions(lessonKey, items, SREDNJA_QUIZ_QUESTIONS, seed, "quiz");
+}
+
+/** Build a shuffled 10-question practice round from the quiz + extra practice items. */
+export function buildSrednjaPracticeQuestions(
+  lessonKey: string,
+  items: SrednjaQuizItem[],
+  seed: number = createRandomSeed(),
+): Question[] {
+  return buildQuestions(lessonKey, items, SREDNJA_PRACTICE_QUESTIONS, seed, "practice");
 }

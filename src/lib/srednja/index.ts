@@ -10,8 +10,14 @@ import { year1 } from "./year1";
 import { year2 } from "./year2";
 import { year3 } from "./year3";
 import { year4 } from "./year4";
+import { getSrednjaPractice } from "./practice";
 
 export * from "./types";
+export {
+  SREDNJA_PRACTICE_ITEM_COUNT,
+  SREDNJA_PRACTICE_BY_YEAR,
+  getSrednjaPractice,
+} from "./practice";
 export { stripGradivoMarkup } from "@/lib/gradivo";
 
 /** All four high-school years, in order. */
@@ -57,6 +63,7 @@ for (const year of SREDNJA_YEARS) {
     numberInYear: index + 1,
     quizKey: srednjaQuizKey(year.year, lesson.slug),
     href: srednjaLessonHref(year.year, lesson.slug),
+    practice: getSrednjaPractice(year.year, lesson.slug),
   }));
   entriesByYear.set(year.year, entries);
 }

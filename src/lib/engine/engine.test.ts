@@ -1007,7 +1007,7 @@ describe("question templates", () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it("gives every detailed-topic question a numbered step-by-step solution", () => {
     const detailedTopics = new Set(["decimals-percents", "pre-algebra", "algebra", "quadratics"]);

@@ -14,6 +14,7 @@ export function SrednjaQuiz({ lessonKey, items }: { lessonKey: string; items: Sr
     <QuizRunner
       lessonKey={lessonKey}
       total={Math.min(SREDNJA_QUIZ_QUESTIONS, items.length)}
+      mode="quiz"
       createQuestions={(seed) => buildSrednjaQuizQuestions(lessonKey, items, seed)}
     />
   );

@@ -131,12 +131,15 @@ export default function UcenjePage() {
                 Jedan jasan put učenja matematike: cela osnovna škola sa 88 lekcija i kvizova, zatim
                 cela srednja škola u četiri razreda sa 89 lekcija i kvizova, pa završna priprema za
                 prijemni. Cilj je ekstremno predznanje — da svaki zadatak na prijemnom postane rutina,
-                bez praznina i bez pogađanja.
+                bez praznina i bez pogađanja. Svaka lekcija ima kviz od 5 pitanja, vežbu od 10 pitanja sa
+                postupkom i dijagram gde vizual pomaže.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <span className="chip border-ink bg-cream">{GRADIVO_LESSON_COUNT} lekcija osnovne škole</span>
                 <span className="chip border-ink bg-cream">{SREDNJA_LESSON_COUNT} lekcija srednje škole</span>
                 <span className="chip border-ink bg-cream">{UCENJE_LESSON_COUNT} lekcija i kvizova</span>
+                <span className="chip border-ink bg-cream">vežba: 10 pitanja po lekciji</span>
+                <span className="chip border-ink bg-cream">dijagrami + postupci</span>
                 <span className="chip border-ink bg-cream">FTN + PMF priprema</span>
                 <span className="chip border-ink bg-cream">besplatno, bez naloga</span>
               </div>

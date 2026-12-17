@@ -59,6 +59,8 @@ export interface SrednjaLessonEntry {
   /** Quiz store key shaped "s1/slug" … "s4/slug". */
   quizKey: string;
   href: string;
+  /** 5 extra practice questions for this lesson (combined with quiz into a 10-question practice round). */
+  practice: SrednjaQuizItem[];
 }
 
 export interface SrednjaLessonContext extends SrednjaLessonEntry {

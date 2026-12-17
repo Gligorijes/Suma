@@ -131,7 +131,8 @@ export function UcenjeDashboard({ levelMeta }: { levelMeta: UcenjeLevelMeta[] })
           </div>
           <p className="mt-3 text-xs leading-relaxed text-ink-soft">
             Kviz na dnu svake lekcije ima 5 pitanja i možeš ga ponavljati koliko god puta želiš — računa
-            se najbolji skor. Napredak ostaje samo u ovom pregledaču i ne utiče na XP u kursu.
+            se najbolji skor. Pored kviza svaka lekcija ima i vežbu od 10 pitanja sa postupkom koja ne
+            menja ovaj napredak. Sve ostaje samo u ovom pregledaču i ne utiče na XP u kursu.
           </p>
         </section>
 

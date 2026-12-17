@@ -8,8 +8,22 @@ import type { GradivoQuizPlan } from "./types";
 /** Every Gradivo lesson quiz has this many questions (see plans.ts). */
 export const GRADIVO_QUIZ_QUESTIONS_PER_LESSON = 5;
 
+/** Every Gradivo practice round has twice as many questions as the quiz. */
+export const GRADIVO_PRACTICE_QUESTIONS_PER_LESSON = 10;
+
 export function gradivoQuizKey(grade: number, slug: string): string {
   return `${grade}/${slug}`;
+}
+
+/**
+ * Double a lesson's quiz blueprint into a 10-question practice blueprint.
+ * The generator re-rolls duplicates, so every round still has 10 distinct
+ * questions with fresh numbers.
+ */
+export function buildGradivoPracticePlan(plan: GradivoQuizPlan): GradivoQuizPlan {
+  return {
+    templates: plan.templates.map((item) => ({ ...item, count: item.count * 2 })),
+  };
 }
 
 export function getGradivoQuizPlan(grade: number, slug: string): GradivoQuizPlan | undefined {
@@ -96,6 +110,15 @@ export function generateGradivoQuiz(
   }
 
   return questions;
+}
+
+/** Build a fresh 10-question practice round for a Gradivo lesson. */
+export function generateGradivoPracticeQuiz(
+  plan: GradivoQuizPlan,
+  seed: number = createRandomSeed(),
+  idPrefix = "gradivo-practice",
+): Question[] {
+  return generateGradivoQuiz(buildGradivoPracticePlan(plan), seed, idPrefix);
 }
 
 /** One question from a specific Gradivo template. Handy for tests and probes. */

@@ -351,6 +351,7 @@ describe("High-school progress in the shared local quiz store", () => {
         "s4/foo": { best: 5, attempts: 1 },
         "1/abc": { best: 3, attempts: 1 },
       },
+      practice: {},
     });
   });
 });

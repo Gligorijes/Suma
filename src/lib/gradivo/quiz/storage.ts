@@ -1,11 +1,13 @@
 /**
- * Local progress for the "Prove your knowledge" quizzes (Gradivo grades 1–8
- * and high-school years 1–4).
+ * Local progress for the "Prove your knowledge" quizzes and practice rounds
+ * (Gradivo grades 1–8 and high-school years 1–4).
  *
  * Stored under its own key (`suma.gradivo.v1`) so the course progress
  * (`suma.progress.v1`) — XP, streaks, unlocks, account sync — is never touched.
  * Gradivo lessons use keys "5/slug"; high-school lessons use "s1/slug" …
- * "s4/slug". The shape already leaves room for `read: string[]` (read lessons).
+ * "s4/slug". `quiz` holds the 5-question quiz best scores; `practice` holds
+ * separate best scores for the 10-question practice rounds, so practice never
+ * affects the progress dashboard.
  */
 
 export const GRADIVO_STORAGE_KEY = "suma.gradivo.v1";
@@ -13,7 +15,7 @@ export const GRADIVO_STORAGE_KEY = "suma.gradivo.v1";
 export interface GradivoQuizRecord {
   /** Best number of correct answers in a single attempt. */
   best: number;
-  /** How many times the quiz was finished. */
+  /** How many times the quiz/practice round was finished. */
   attempts: number;
 }
 
@@ -22,10 +24,11 @@ export interface GradivoStore {
   /** Lesson keys ("5/razlomci-i-decimale") the learner has read. Reserved for a later phase. */
   read: string[];
   quiz: Record<string, GradivoQuizRecord>;
+  practice: Record<string, GradivoQuizRecord>;
 }
 
 export function createEmptyGradivoStore(): GradivoStore {
-  return { version: 1, read: [], quiz: {} };
+  return { version: 1, read: [], quiz: {}, practice: {} };
 }
 
 function isValidKey(value: string): boolean {
@@ -45,6 +48,17 @@ function sanitizeRecord(value: unknown): GradivoQuizRecord | null {
   return { best, attempts };
 }
 
+function parseRecordMap(value: unknown): Record<string, GradivoQuizRecord> {
+  const records: Record<string, GradivoQuizRecord> = {};
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return records;
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!isValidKey(key)) continue;
+    const record = sanitizeRecord(raw);
+    if (record) records[key] = record;
+  }
+  return records;
+}
+
 /** Parse untrusted JSON from localStorage into a safe store. Never throws. */
 export function parseGradivoStore(raw: string | null): GradivoStore {
   const empty = createEmptyGradivoStore();
@@ -56,7 +70,7 @@ export function parseGradivoStore(raw: string | null): GradivoStore {
     return empty;
   }
   if (typeof parsed !== "object" || parsed === null) return empty;
-  const source = parsed as { read?: unknown; quiz?: unknown };
+  const source = parsed as { read?: unknown; quiz?: unknown; practice?: unknown };
 
   const store = createEmptyGradivoStore();
   if (Array.isArray(source.read)) {
@@ -70,14 +84,27 @@ export function parseGradivoStore(raw: string | null): GradivoStore {
       if (store.read.length >= 500) break;
     }
   }
-  if (typeof source.quiz === "object" && source.quiz !== null && !Array.isArray(source.quiz)) {
-    for (const [key, value] of Object.entries(source.quiz as Record<string, unknown>)) {
-      if (!isValidKey(key)) continue;
-      const record = sanitizeRecord(value);
-      if (record) store.quiz[key] = record;
-    }
-  }
+  store.quiz = parseRecordMap(source.quiz);
+  store.practice = parseRecordMap(source.practice);
   return store;
+}
+
+function recordAttempt(
+  records: Record<string, GradivoQuizRecord>,
+  lessonKey: string,
+  correct: number,
+  total: number,
+): Record<string, GradivoQuizRecord> {
+  const safeTotal = Math.max(1, Math.round(total));
+  const safeCorrect = Math.min(safeTotal, Math.max(0, Math.round(correct)));
+  const previous = records[lessonKey];
+  return {
+    ...records,
+    [lessonKey]: {
+      best: Math.max(previous?.best ?? 0, safeCorrect),
+      attempts: (previous?.attempts ?? 0) + 1,
+    },
+  };
 }
 
 /**
@@ -91,17 +118,18 @@ export function recordGradivoQuizResult(
   total: number,
 ): GradivoStore {
   if (!isValidKey(lessonKey)) return store;
-  const safeTotal = Math.max(1, Math.round(total));
-  const safeCorrect = Math.min(safeTotal, Math.max(0, Math.round(correct)));
-  const previous = store.quiz[lessonKey];
-  const next: GradivoQuizRecord = {
-    best: Math.max(previous?.best ?? 0, safeCorrect),
-    attempts: (previous?.attempts ?? 0) + 1,
-  };
-  return {
-    ...store,
-    quiz: { ...store.quiz, [lessonKey]: next },
-  };
+  return { ...store, quiz: recordAttempt(store.quiz, lessonKey, correct, total) };
+}
+
+/** Record a finished practice round under `practice`, never touching quiz records or XP. */
+export function recordGradivoPracticeResult(
+  store: GradivoStore,
+  lessonKey: string,
+  correct: number,
+  total: number,
+): GradivoStore {
+  if (!isValidKey(lessonKey)) return store;
+  return { ...store, practice: recordAttempt(store.practice, lessonKey, correct, total) };
 }
 
 export function loadGradivoStore(): GradivoStore {

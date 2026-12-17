@@ -14,8 +14,11 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { SrednjaPractice } from "@/components/srednja-practice";
 import { SrednjaQuiz } from "@/components/srednja-quiz";
 import { GradivoText } from "@/components/gradivo-text";
+import { LessonDiagram } from "@/components/lesson-diagram";
+import { getSrednjaDiagram } from "@/lib/diagrams/lesson-map";
 import {
   ALL_SREDNJA_LESSONS,
   getSrednjaEntries,
@@ -93,11 +96,13 @@ export default async function SrednjaLessonPage({
   const context = getSrednjaLessonContext(parseYear(yearParam), lessonSlug);
   if (!context) notFound();
 
-  const { year, unit, lesson, previous, next, numberInYear } = context;
+  const { year, unit, lesson, previous, next, numberInYear, practice } = context;
   const theme = getSrednjaTheme(year.year);
   const entries = getSrednjaEntries(year.year);
   const quizItems = lesson.quiz;
   const quizCount = quizItems.length;
+  const practiceItems = [...quizItems, ...practice];
+  const diagram = getSrednjaDiagram(year.year, lesson.slug);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -154,7 +159,13 @@ export default async function SrednjaLessonPage({
     { href: "#pravila", label: "Pravila" },
     { href: "#primeri", label: "Rešeni primeri" },
     { href: "#zapamti", label: "Zapamti" },
-    ...(quizItems.length > 0 ? [{ href: "#proveri", label: "Proveri znanje" }] : []),
+    ...(diagram ? [{ href: "#dijagram", label: "Dijagram" }] : []),
+    ...(quizItems.length > 0
+      ? [
+          { href: "#proveri", label: "Proveri znanje" },
+          { href: "#vezba", label: "Vežba" },
+        ]
+      : []),
   ];
 
   return (
@@ -305,6 +316,22 @@ export default async function SrednjaLessonPage({
                   </ul>
                 </section>
               </div>
+
+              {/* Diagram */}
+              {diagram ? (
+                <section id="dijagram" aria-labelledby="dijagram-heading" className="scroll-mt-24">
+                  <SectionHeading
+                    id="dijagram-heading"
+                    icon={<Compass size={20} strokeWidth={2.5} aria-hidden="true" />}
+                    tone="bg-lilac"
+                    label="Grafički prikaz"
+                    title="Dijagram koji objašnjava pojam"
+                  />
+                  <div className="mt-5">
+                    <LessonDiagram spec={diagram} id={`srednja-${year.year}-${lesson.slug}`} />
+                  </div>
+                </section>
+              ) : null}
 
               {/* Rules */}
               <section id="pravila" aria-labelledby="pravila-heading" className="scroll-mt-24">
@@ -486,6 +513,22 @@ export default async function SrednjaLessonPage({
                   />
                   <div className="mt-5">
                     <SrednjaQuiz lessonKey={context.quizKey} items={quizItems} />
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 10-question practice round: quiz + 5 extra practice items */}
+              {practiceItems.length > 0 ? (
+                <section id="vezba" aria-labelledby="vezba-heading" className="scroll-mt-24">
+                  <SectionHeading
+                    id="vezba-heading"
+                    icon={<Sparkles size={20} strokeWidth={2.5} aria-hidden="true" />}
+                    tone="bg-cobalt-soft"
+                    label="Uvežbavanje"
+                    title={`Vežba: ${practiceItems.length} pitanja sa postupkom`}
+                  />
+                  <div className="mt-5">
+                    <SrednjaPractice lessonKey={context.quizKey} items={practiceItems} />
                   </div>
                 </section>
               ) : null}
