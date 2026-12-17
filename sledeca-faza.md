@@ -3,7 +3,7 @@
 > Ovaj dokument je napisan tako da možeš da nastaviš rad sa **drugog računara** (novi klon repozitorijuma, nova OpenCode sesija) bez izgubljenog konteksta.
 >
 > **Poslednje ažuriranje:** 17. 12. 2026.
-> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `b2c6131` + Faza A commit
+> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `a9c8444` (Faza A)
 > **Stanje:** `npm run check` prolazi (61 test u 6 fajlova), `npm run build` prolazi (151 statička stranica). **Faza A (interaktivne vežbe za Gradivo 1–8) je završena.**
 
 ---
@@ -111,7 +111,7 @@ npm run build      # produkcioni build
 | `27674d2` | method briefings + rešenja korak po korak |
 | `7bb5d02` | „In plain words“ + „Why you'll use it“ za sve lekcije |
 | `b2c6131` | **Gradivo 1–8** (88 lekcija, 39 celina, srpski) |
-| Faza A commit | **Kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
+| `a9c8444` | **Faza A — kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
 
 ---
 
