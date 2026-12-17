@@ -12,6 +12,8 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Compass,
+  Lightbulb,
   ListChecks,
   LockKeyhole,
   RotateCcw,
@@ -512,12 +514,79 @@ function MethodBriefing({
         <h1 className="mt-4 font-display text-[clamp(2.1rem,6vw,3.1rem)] font-extrabold leading-[1.04] tracking-[-0.048em] text-ink">
           {method.title}
         </h1>
-        <p className="mt-4 max-w-2xl text-[1.05rem] leading-relaxed text-ink-soft">
-          <MathText text={method.idea} />
-        </p>
       </div>
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-[1.03fr_0.97fr] lg:items-start lg:gap-6">
+      <div className="mt-7 grid gap-5 md:grid-cols-2 lg:gap-6">
+        <section
+          aria-labelledby="method-plain-heading"
+          className="hard animate-fade-up flex flex-col rounded-[1.6rem] border-2 border-ink bg-sun-soft p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-3">
+            <span className="hard-sm grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink bg-sun">
+              <Lightbulb size={19} strokeWidth={2.5} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                Start here
+              </p>
+              <h2
+                id="method-plain-heading"
+                className="font-display text-[1.35rem] font-extrabold leading-tight tracking-[-0.025em] text-ink"
+              >
+                In plain words
+              </h2>
+            </div>
+          </div>
+          <p className="mt-4 text-[1.06rem] leading-relaxed text-ink/85">
+            <MathText text={method.plainTalk} />
+          </p>
+        </section>
+
+        <section
+          aria-labelledby="method-why-heading"
+          className="hard animate-fade-up flex flex-col rounded-[1.6rem] border-2 border-ink bg-cream p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-3">
+            <span className="hard-sm grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink bg-mint-soft">
+              <Compass size={19} strokeWidth={2.5} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                What is it for?
+              </p>
+              <h2
+                id="method-why-heading"
+                className="font-display text-[1.35rem] font-extrabold leading-tight tracking-[-0.025em] text-ink"
+              >
+                Why you&apos;ll use it
+              </h2>
+            </div>
+          </div>
+          <p className="mt-4 text-[0.98rem] leading-relaxed text-ink/85">
+            <MathText text={method.why} />
+          </p>
+          <ul className="mt-4 space-y-2.5">
+            {method.uses.map((use) => (
+              <li
+                key={use}
+                className="flex items-start gap-2.5 text-[0.94rem] leading-snug text-ink/85"
+              >
+                <span
+                  className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-mint-soft"
+                  aria-hidden="true"
+                >
+                  <Check size={11} strokeWidth={3.2} />
+                </span>
+                <span className="min-w-0">
+                  <MathText text={use} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.03fr_0.97fr] lg:items-start lg:gap-6">
         <section
           aria-labelledby="method-recipe-heading"
           className="hard animate-fade-up rounded-[1.6rem] border-2 border-ink bg-cream p-5 sm:p-6"
@@ -538,6 +607,12 @@ function MethodBriefing({
               </h2>
             </div>
           </div>
+          <p className="mt-4 rounded-2xl border-2 border-ink/10 bg-paper/70 px-4 py-3 text-[0.93rem] leading-relaxed text-ink-soft">
+            <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-ink/55">
+              The big idea ·
+            </span>
+            <MathText text={method.idea} />
+          </p>
           <ol className="mt-5 space-y-4">
             {method.steps.map((step, index) => (
               <li key={index} className="flex gap-3.5">

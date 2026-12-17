@@ -20,7 +20,13 @@ export interface MethodWorkedLine {
 export interface LessonMethod {
   /** Method name shown as the heading of the briefing. */
   title: string;
-  /** The big idea in one or two plain sentences. */
+  /** Kid-simple explanation of the idea, built on an everyday picture. */
+  plainTalk: string;
+  /** One plain sentence answering "what is this for?". */
+  why: string;
+  /** Concrete, everyday places this idea shows up (at least three). */
+  uses: string[];
+  /** The big idea in one or two more precise sentences. */
   idea: string;
   steps: MethodStep[];
   example: {
@@ -36,6 +42,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
   /* ----------------------------- Arithmetic ----------------------------- */
   "arithmetic/addition-warm-up": {
     title: "Add in friendly pieces",
+    plainTalk:
+      "Putting numbers together is just joining piles. If you have 38 stickers and get 47 more, you can count the tens piles first, then the single stickers. Big numbers get easy when you break them into small, friendly pieces.",
+    why: "Adding tells you how many or how much you have when things are put together.",
+    uses: [
+      "Counting how many snacks you have in total",
+      "Adding up prices in a shop",
+      "Keeping score in a game",
+    ],
     idea: "Instead of adding in one jump, split each number into tens and ones. Add the friendly parts, then put them back together.",
     steps: [
       { title: "Break both numbers into tens and ones", detail: "For 38 + 47, think 30 + 40 and 8 + 7." },
@@ -58,6 +72,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "arithmetic/subtraction-steps": {
     title: "Subtract in two calm steps",
+    plainTalk:
+      "Subtracting is taking something away. Imagine 74 grapes and you eat 28 — you can first take away 20, then 8. Counting back up proves you didn't lose or add a grape by mistake.",
+    why: "Subtracting tells you how much is left after you spend, eat, give away, or use something.",
+    uses: [
+      "Working out your change at a shop",
+      "Counting the days left until your birthday",
+      "Seeing how much pocket money is left after buying a toy",
+    ],
     idea: "Take away the tens first, then the ones. If the ones are too big, break one ten into ten ones — and check by counting up.",
     steps: [
       { title: "Split the number you are subtracting", detail: "For 74 − 28, the 28 is 20 + 8." },
@@ -80,6 +102,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "arithmetic/times-table-toolkit": {
     title: "Turn hard facts into easy ones",
+    plainTalk:
+      "Multiplying is just adding the same number over and over in a clever way. 7 × 8 means 7 groups of 8. If you forget a fact, break it into smaller facts you know, or use 10 and take a little away.",
+    why: "Multiplying helps you count equal groups fast without adding one by one.",
+    uses: [
+      "Counting the wheels on several cars",
+      "Working out how many sweets are in 6 packs",
+      "Figuring out how many days are in 4 weeks",
+    ],
     idea: "You only need a few anchor facts. Split, double, or use 10 as a bridge, and every fact up to 10 × 10 becomes a short detour.",
     steps: [
       { title: "Look for an easy anchor nearby", detail: "10, 5, 2, and 9 are the friendliest multipliers because they are easy to double, halve, or subtract from 10." },
@@ -102,6 +132,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "arithmetic/division-basics": {
     title: "Turn division into a missing factor",
+    plainTalk:
+      "Dividing is sharing fairly. If 12 cookies go to 4 friends, you ask: how many does each friend get so everyone gets the same? It is the opposite of multiplying: 4 × 3 = 12, so 12 ÷ 4 = 3.",
+    why: "Dividing helps you share things equally and split an amount into groups or portions.",
+    uses: [
+      "Sharing pizza slices equally among friends",
+      "Splitting a bill at a restaurant",
+      "Making equal teams for a game",
+    ],
     idea: "Division asks a multiplication question: what number times the divisor gives the dividend? Use facts you know, then split larger dividends into friendly chunks.",
     steps: [
       { title: "Rewrite the question as a missing factor", detail: "For 56 ÷ 8, ask: 8 × ? = 56." },
@@ -124,6 +162,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "arithmetic/operation-order": {
     title: "Follow the order of operations",
+    plainTalk:
+      "Math has traffic rules, just like the road. Multiplication and division go first, then adding and subtracting. Brackets are like a VIP pass: whatever is inside them goes before everything else.",
+    why: "When a sum has several steps, the rules make sure everyone gets the same answer instead of guessing.",
+    uses: [
+      "Working out a total price with several items at once",
+      "Following a recipe that doubles and then adds ingredients",
+      "Checking a score in a board game that has bonuses",
+    ],
     idea: "When an expression mixes operations, order matters. Multiply and divide first, then add and subtract — unless brackets tell you otherwise.",
     steps: [
       { title: "Scan for brackets first", detail: "Anything inside brackets is done before anything outside, as if it had a spotlight on it." },
@@ -145,6 +191,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "arithmetic/arithmetic-checkpoint": {
     title: "A mixed-problem checklist",
+    plainTalk:
+      "This lesson mixes adding, subtracting, multiplying, and dividing. It is like a little obstacle course for your brain. The secret is to stop for one second and ask: what is this question asking me to do?",
+    why: "Real life never tells you which operation to use — it just gives you a problem. This lesson trains you to pick the right tool.",
+    uses: [
+      "Splitting a bill with a tip",
+      "Planning how much money to save each week",
+      "Working out how many tables you need for a party",
+    ],
     idea: "Checkpoint questions mix all four operations. The trick is not speed — it is choosing the right tool and checking your work every time.",
     steps: [
       { title: "Name the operation", detail: "Is the question asking you to join, take away, find a missing factor, share equally, or follow an order? Label it before you calculate." },
@@ -168,6 +222,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
   /* ----------------------------- Fractions ----------------------------- */
   "fractions/what-is-a-fraction": {
     title: "Read a fraction like a recipe",
+    plainTalk:
+      "Imagine a chocolate bar. If you snap it into 4 equal pieces, each piece is a quarter, written 1/4. A fraction just tells you how many equal pieces of a whole you have.",
+    why: "Fractions describe parts of things — especially when one whole isn't enough to count.",
+    uses: [
+      "Splitting a pizza or chocolate bar fairly",
+      "Reading a recipe that needs half a cup of milk",
+      "Saying how much of a bottle or an hour is left",
+    ],
     idea: "The denominator tells you how many equal parts make one whole; the numerator tells you how many of those parts you have.",
     steps: [
       { title: "Check what the whole is divided into", detail: "The denominator is the bottom number: in 3/4, the whole is cut into 4 equal parts." },
@@ -189,6 +251,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "fractions/equivalent-fractions": {
     title: "Change the outfit, keep the value",
+    plainTalk:
+      "Two fractions can wear different costumes and still be the same amount. Half a pizza is the same as two quarters. If you cut every piece in half, you get twice as many pieces — the amount doesn't change.",
+    why: "Equivalent fractions let you rewrite a fraction in a form that is easier to compare, add, or simplify.",
+    uses: [
+      "Seeing that 2/4 of a cake is the same as half",
+      "Changing a recipe from quarters to eighths",
+      "Checking whether two coupons give the same deal",
+    ],
     idea: "Multiplying or dividing the numerator and denominator by the same number changes how a fraction looks, not what it is worth.",
     steps: [
       { title: "Decide what the fraction should look like", detail: "To change the denominator, ask what the old bottom was multiplied by." },
@@ -211,6 +281,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "fractions/comparing-fractions": {
     title: "Compare without a calculator",
+    plainTalk:
+      "Which is bigger: 2/3 of a cake or 3/4? Picture the same size cake cut into thirds and into quarters. You don't need to be a math wizard — give both fractions the same size pieces and compare how many you have.",
+    why: "Comparing fractions helps you tell which amount or share is bigger.",
+    uses: [
+      "Seeing who got the bigger slice of cake",
+      "Choosing the better discount between two sales",
+      "Comparing how much of a game or book you have finished",
+    ],
     idea: "To compare fractions, give them a common denominator, cross-multiply, or compare each one to a simple benchmark like 1/2.",
     steps: [
       { title: "Look for an obvious benchmark", detail: "Compare each fraction to 1/2: a fraction with the numerator at least half the denominator is 1/2 or more." },
@@ -233,6 +311,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "fractions/add-subtract-fractions": {
     title: "Same denominator? Combine the tops",
+    plainTalk:
+      "When two fractions have the same bottom number, the pieces are the same size. So you just add or subtract the top numbers. Three eighths plus one eighth is four eighths — and four eighths is really a half!",
+    why: "Adding and subtracting fractions helps you combine or take away parts of the same whole.",
+    uses: [
+      "Adding up the pieces of homework you have finished",
+      "Tracking how much juice is left after pouring some out",
+      "Sharing and combining portions of food",
+    ],
     idea: "When fractions share a denominator, the parts are the same size, so you only add or subtract how many parts you have.",
     steps: [
       { title: "Check the denominators match", detail: "If they are the same, the parts are the same size and you can combine directly." },
@@ -255,6 +341,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "fractions/fraction-of-a-number": {
     title: "Divide by the bottom, multiply by the top",
+    plainTalk:
+      "To find 3/4 of 20, first share 20 into 4 equal piles (that's 5 in each pile). Then take 3 of those piles: 5 + 5 + 5 = 15. The bottom number says how many piles; the top number says how many you take.",
+    why: "This is how you find a part of an amount — like a discount, a tip, or part of your pocket money.",
+    uses: [
+      "Finding 1/4 off a toy's price",
+      "Working out 3/4 of your savings",
+      "Splitting a prize or a bag of sweets",
+    ],
     idea: "A fraction of an amount tells you to split the amount into equal parts, then count how many parts you need.",
     steps: [
       { title: "Divide by the denominator", detail: "This finds the value of one equal part: 1/d of the amount." },
@@ -276,6 +370,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "fractions/fraction-checkpoint": {
     title: "A fraction checklist",
+    plainTalk:
+      "This lesson mixes everything about fractions: naming them, comparing them, simplifying them, and finding a part of a number. Think of it as a check-up to see which fraction tricks feel easy and which need a little practice.",
+    why: "Fractions show up in cooking, shopping, time, and measuring — this lesson makes sure all the fraction tools work together.",
+    uses: [
+      "Halving or doubling a recipe",
+      "Using a measuring cup or a ruler",
+      "Working out how much of an hour has passed",
+    ],
     idea: "Checkpoint questions mix naming, comparing, simplifying, combining, and finding fractions of amounts. Slow down just enough to identify which tool the question needs.",
     steps: [
       { title: "Name what the question asks", detail: "Is it naming a fraction, matching equivalents, comparing, combining, or finding a fraction of an amount?" },
@@ -299,6 +401,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
   /* ------------------------- Decimals & percents ------------------------- */
   "decimals-percents/decimal-operations": {
     title: "Line up the points, then work",
+    plainTalk:
+      "A decimal is a number with a little dot that shows parts of a whole. 0.5 is half, and 0.25 is a quarter. When adding or subtracting, line up the dots; when multiplying, first multiply as if the dot wasn't there, then count how many digits were after the dots.",
+    why: "Decimals are how we write money, measurements, and parts of things that aren't whole.",
+    uses: [
+      "Adding prices like $3.50 + $2.25",
+      "Reading a scale or a thermometer",
+      "Measuring 1.5 metres of ribbon",
+    ],
     idea: "Decimals are place-value numbers. When adding or subtracting, line up the decimal points; when multiplying, multiply the digits and then count decimal places.",
     steps: [
       { title: "For + and −, line up the decimal points", detail: "Write each number with the same number of decimal places so tenths sit under tenths and hundredths under hundredths." },
@@ -322,6 +432,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "decimals-percents/fractions-decimals-percents": {
     title: "Three names for the same number",
+    plainTalk:
+      "Fractions, decimals, and percents are three names for the same amount. Half a pizza is 1/2, or 0.5, or 50%. You just change the clothes — the pizza stays the same.",
+    why: "Shops talk in percents, scales use decimals, and recipes use fractions. This lesson lets you switch between them.",
+    uses: [
+      "Turning 50% off into half price",
+      "Changing 0.75 into 75% on a test score",
+      "Converting a fraction in a recipe into a decimal on a scale",
+    ],
     idea: "Fractions, decimals, and percents are three ways to write the same amount. A fraction bar is division, a decimal is a value out of 1, and a percent is a value out of 100.",
     steps: [
       { title: "Fraction → decimal: divide", detail: "Divide the numerator by the denominator: 3/4 means 3 ÷ 4 = 0.75." },
@@ -345,6 +463,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "decimals-percents/ratios-and-rates": {
     title: "Scale ratios and rates with proportions",
+    plainTalk:
+      "A ratio compares two things, like “for every 2 cups of flour, 1 cup of sugar”. A rate compares things with different units, like “60 miles in 1 hour”. If one side gets bigger, the other side grows in the same way.",
+    why: "Ratios and rates help you scale recipes, understand speed, and compare prices fairly.",
+    uses: [
+      "Scaling a recipe up or down",
+      "Working out how far you can go on a bike ride",
+      "Finding which shop has the cheapest price per item",
+    ],
     idea: "A ratio compares two amounts; a rate compares amounts with different units; a unit rate is the amount per 1. Once two ratios are equal, cross-multiplication solves for the missing piece.",
     steps: [
       { title: "Simplify a ratio by dividing", detail: "Divide both parts by their greatest common factor. 12:8 becomes 3:2." },
@@ -367,6 +493,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "decimals-percents/percents-in-real-life": {
     title: "Percents: of, off, and change",
+    plainTalk:
+      "Percent means “out of 100”. 25% off a $60 jacket is like taking away 25 cents from every dollar — $15 off. And when something goes from $60 to $90, it grew by $30, which is half of what it started as: a 50% rise.",
+    why: "Percents are everywhere: sale signs, phone batteries, test scores, interest, and tips.",
+    uses: [
+      "Working out a sale price while shopping",
+      "Seeing how full your phone battery is",
+      "Understanding how much a price went up or down",
+    ],
     idea: "Percent means “out of 100.” Use it to find a part of an amount, to take a discount, and to measure how much something increased or decreased compared with where it started.",
     steps: [
       { title: "Percent of an amount: multiply by percent/100", detail: "25% of 80 = (25/100) × 80 = 20." },
@@ -390,6 +524,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
   /* ----------------------------- Pre-Algebra ----------------------------- */
   "pre-algebra/integers-and-number-line": {
     title: "Signs, number line, and distance",
+    plainTalk:
+      "Numbers can go below zero, like the temperature on a freezing day or floors in a building below the ground. Negative numbers live to the left of zero on the number line. Adding a negative is like stepping left; subtracting a negative is like stepping right again.",
+    why: "Integers help you describe cold temperatures, debts, depths below sea level, and movements in games.",
+    uses: [
+      "Reading temperatures below zero",
+      "Keeping score with points gained and lost",
+      "Understanding an elevator going to floors below the ground",
+    ],
     idea: "Negative numbers live to the left of zero. Add and subtract by moving along the number line; multiply and divide by applying the sign rules; absolute value measures distance from zero.",
     steps: [
       { title: "Adding a negative? Move left", detail: "a + (−b) = a − b. Subtracting a negative? Move left in reverse: a − (−b) = a + b." },
@@ -413,6 +555,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "pre-algebra/exponents-and-roots": {
     title: "Powers, reciprocals, and roots",
+    plainTalk:
+      "An exponent is a shortcut for multiplying a number by itself. 2³ means 2 × 2 × 2 = 8. A negative exponent flips the number upside down into a fraction, and a root asks the opposite question: “what number times itself makes this?”",
+    why: "Powers and roots help you work with areas, volumes, and very big or very small numbers.",
+    uses: [
+      "Finding the area of a square room (side × side)",
+      "Working out a cube's volume",
+      "Understanding computer memory sizes like 2¹⁰",
+    ],
     idea: "An exponent counts repeated multiplication; a negative exponent flips the base into a reciprocal; a root undoes a power.",
     steps: [
       { title: "Read the exponent as a count", detail: "5³ means 5 × 5 × 5 = 125. Anything nonzero to the power 0 is 1." },
@@ -435,6 +585,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "pre-algebra/expressions-and-like-terms": {
     title: "Substitute, combine, distribute",
+    plainTalk:
+      "A letter in math is just a box that holds a number we don't know yet. If you have 3 apples and 2 more apples, you can say “5 apples” no matter what kind they are. That is combining like terms. And 3(x + 2) means 3 groups of (x + 2).",
+    why: "Expressions let you write a rule once and use it for any number — like a recipe for any amount of cookies.",
+    uses: [
+      "Writing a rule for how much money you save each week",
+      "Working out a phone bill with a fixed fee plus a per-minute cost",
+      "Scaling a recipe for any number of people",
+    ],
     idea: "An expression is a recipe with a placeholder. To evaluate it, swap the variable for its value and follow the order of operations; to simplify it, combine matching terms and distribute factors.",
     steps: [
       { title: "To evaluate, substitute in brackets", detail: "Replace x with its value, keeping the sign in front of the constant: 3x − 5 at x = −2 becomes 3(−2) − 5." },
@@ -457,6 +615,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "pre-algebra/linear-equations": {
     title: "Isolate x, one inverse step at a time",
+    plainTalk:
+      "An equation is like a balance scale. Both sides weigh the same. To find the mystery number x, do the opposite of whatever is happening to it — and always do the same thing to both sides so the scale stays balanced.",
+    why: "Equations help you find a missing number when you already know the result — like how many weeks to save for a bike.",
+    uses: [
+      "Working out how many weeks to save for something you want",
+      "Finding how many miles a taxi ride was",
+      "Checking how many tickets you can buy with your money",
+    ],
     idea: "An equation is a balance. Whatever you do to one side, do to the other, and undo operations in reverse order until x stands alone.",
     steps: [
       { title: "Simplify both sides first", detail: "Combine like terms and distribute so each side is as tidy as possible." },
@@ -481,6 +647,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "pre-algebra/slope-and-lines": {
     title: "Slope is rise over run",
+    plainTalk:
+      "Slope is how steep a hill is. “Rise over run” means: how much do you go up for every step you go across? A steep ramp has a big slope; a flat path has zero slope. In y = mx + b, m is the steepness and b is where the line starts on the up-down axis.",
+    why: "Slope helps describe ramps, roofs, hills, speed, and how one thing changes with another.",
+    uses: [
+      "Checking if a wheelchair ramp is too steep",
+      "Reading a graph of distance over time",
+      "Understanding how a phone plan's cost grows with data used",
+    ],
     idea: "Slope measures how steep a line is: the change in y divided by the change in x. From y = mx + b, read the slope and y-intercept straight off the equation; parallel lines share a slope, and perpendicular lines use negative reciprocals.",
     steps: [
       { title: "From two points, label (x₁, y₁) and (x₂, y₂)", detail: "Pick either point as the first; the result is the same as long as you stay consistent." },
@@ -506,6 +680,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
   /* ---------------------------- Algebra bridge ---------------------------- */
   "algebra/polynomials-and-factoring": {
     title: "Multiply, then reverse the steps to factor",
+    plainTalk:
+      "Multiplying brackets is like opening a present: every piece inside the first bracket meets every piece inside the second. Factoring is doing it backwards — finding which two brackets were multiplied to make the expression. To undo x² + bx + c, look for two numbers that multiply to c and add to b.",
+    why: "Factoring makes complicated expressions simpler so you can solve equations and spot patterns.",
+    uses: [
+      "Finding the side lengths of a rectangle when you know its area",
+      "Solving puzzles where a number is squared",
+      "Simplifying formulas in spreadsheets and computer code",
+    ],
     idea: "Expanding and factoring are opposite moves. To factor x² + bx + c, ask which two numbers multiply to c and add to b — and always check for a common factor first.",
     steps: [
       { title: "Check for a GCF before anything else", detail: "Pull out the greatest common number and variable shared by every term: 6x² + 9x = 3x(2x + 3)." },
@@ -529,6 +711,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "algebra/factoring-harder-quadratics": {
     title: "AC method and grouping",
+    plainTalk:
+      "When the x² has a number in front of it, guessing is harder. The AC method is a recipe: multiply the first and last numbers, find two numbers that multiply to that and add to the middle, then split the middle and group the pieces. It turns a messy puzzle into two tidy brackets.",
+    why: "This is the reliable way to factor any quadratic, which is needed to solve equations that show up in physics and design.",
+    uses: [
+      "Solving real-world problems about the paths of thrown objects",
+      "Factoring area formulas in building and design",
+      "Getting quadratic equations ready to solve quickly",
+    ],
     idea: "When the number in front of x² is not 1, use the AC method: multiply a · c, split the middle term into two pieces, then factor by grouping.",
     steps: [
       { title: "Identify a, b, and c", detail: "Write the quadratic in the form ax² + bx + c." },
@@ -553,6 +743,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "algebra/rational-expressions-and-radicals": {
     title: "Factor, cancel, rationalize",
+    plainTalk:
+      "A rational expression is a fraction with letters in it. Like with numbers, you can only cancel matching pieces — after turning the top and bottom into multiplication. A square root asks “what number times itself?”. Pulling out perfect squares makes it simpler, and multiplying by a clever form of 1 clears a root from the bottom.",
+    why: "Simplifying rational and radical expressions helps you work with rates, geometry, and more advanced formulas.",
+    uses: [
+      "Simplifying formulas for speed and density",
+      "Finding the diagonal of a rectangle with Pythagoras",
+      "Understanding how far a satellite or a ball travels",
+    ],
     idea: "To simplify a rational expression, factor top and bottom first, then cancel identical factors. To simplify or rationalize radicals, pull out perfect squares — and multiply by the conjugate when the radical is in a sum or difference.",
     steps: [
       { title: "Factor everything before cancelling", detail: "A sum cannot be cancelled, only factors. x² − 9 becomes (x − 3)(x + 3)." },
@@ -576,6 +774,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "algebra/limits-the-payoff": {
     title: "Substitute, factor, rationalize",
+    plainTalk:
+      "A limit asks: what number is this expression heading towards, even if it never quite gets there? Start by plugging in the number. If you get 0/0, that's a clue: do some algebra — factor or multiply by the conjugate — to cancel the trouble, then plug in again.",
+    why: "Limits are the tool that lets us deal with things changing smoothly — speed at an exact moment, or curves getting closer and closer to a line.",
+    uses: [
+      "Calculating exact speed on a speedometer",
+      "Understanding how curves like ramps and arches behave",
+      "The math behind animations, physics, and self-driving cars",
+    ],
     idea: "A limit asks what an expression approaches as x gets close to a value. Try direct substitution first; if you get 0/0, the expression needs algebra to remove the trouble before you substitute.",
     steps: [
       { title: "Try direct substitution", detail: "Plug in the x-value. If the result is a normal number, that is the limit: a polynomial has no trouble at all." },
@@ -600,6 +806,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
   /* ------------------------------ Quadratics ------------------------------ */
   "quadratics/solve-by-factoring-and-roots": {
     title: "Zero product and square roots",
+    plainTalk:
+      "If two things multiplied together make zero, at least one of them must be zero. That's the magic of the “zero product” rule. So if we write (x − 2)(x − 3) = 0, the answer is x = 2 or x = 3. And if we see x² = 16, we can take the square root — but remember both +4 and −4.",
+    why: "Quadratic equations appear whenever something is squared — like area, the path of a thrown ball, or the shape of a bridge.",
+    uses: [
+      "Finding when a thrown ball hits the ground",
+      "Working out the side length of a square from its area",
+      "Designing a rectangular garden with a set amount of fence",
+    ],
     idea: "A quadratic equation can often be solved by factoring or by taking a square root. Both methods rely on the zero product property: if a product equals 0, at least one factor must equal 0.",
     steps: [
       { title: "Put the equation in standard form", detail: "Move every term to one side so the other side is 0: ax² + bx + c = 0. The zero on the right is what makes factoring useful." },
@@ -624,6 +838,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "quadratics/complete-the-square": {
     title: "Complete the square, step by step",
+    plainTalk:
+      "Imagine a square rug whose side is x + 3 — its area is (x + 3)² = x² + 6x + 9. Completing the square goes backwards: it takes x² + 6x and figures out what number to add to make a perfect square. Add half of 6 (that's 3), square it (9), and you have got (x + 3)².",
+    why: "Completing the square can solve any quadratic — even ones that don't factor nicely — and it explains where the quadratic formula comes from.",
+    uses: [
+      "Finding the highest point of a thrown ball or a fountain",
+      "Solving geometry problems with squares and rectangles",
+      "Understanding formulas used in economics and physics",
+    ],
     idea: "Completing the square rewrites x² + bx + c as a perfect square plus a leftover number. It always works, even when factoring does not.",
     steps: [
       { title: "Move the constant to the right", detail: "Write x² + bx = −c. Keep the x² coefficient 1." },
@@ -648,6 +870,14 @@ export const LESSON_METHODS: Readonly<Record<string, LessonMethod>> = {
 
   "quadratics/quadratic-formula": {
     title: "The quadratic formula, step by step",
+    plainTalk:
+      "The quadratic formula is a magic machine that solves every quadratic equation in one go. First find the “discriminant” (b² − 4ac) — it tells you how many answers to expect. Then plug a, b, and c into x = (−b ± √(b² − 4ac)) / 2a and do the steps carefully.",
+    why: "It solves any quadratic equation — even messy ones with decimals — with one reliable recipe.",
+    uses: [
+      "Finding when a rocket or ball reaches a certain height",
+      "Calculating areas and dimensions in building",
+      "Solving problems in physics, money, and video-game physics",
+    ],
     idea: "When factoring is awkward or impossible, the quadratic formula solves any ax² + bx + c = 0. The discriminant b² − 4ac, which sits under the root, tells you how many real solutions to expect.",
     steps: [
       { title: "Write the equation in standard form and read a, b, c", detail: "Everything on one side, 0 on the other. Watch the signs of b and c, including any implied 1 in front of x², x, or a minus sign." },

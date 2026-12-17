@@ -8,6 +8,13 @@ describe("lesson method briefings", () => {
       const method = getLessonMethod(lesson.id);
       expect(method, `${lesson.id} has no method briefing`).not.toBeNull();
       expect(method!.title.trim().length, `${lesson.id} title`).toBeGreaterThan(4);
+      expect(method!.plainTalk.trim().length, `${lesson.id} plain talk`).toBeGreaterThan(60);
+      expect(method!.why.trim().length, `${lesson.id} why`).toBeGreaterThan(25);
+      expect(method!.uses.length, `${lesson.id} uses`).toBeGreaterThanOrEqual(3);
+      expect(new Set(method!.uses).size, `${lesson.id} duplicate uses`).toBe(method!.uses.length);
+      for (const use of method!.uses) {
+        expect(use.trim().length, `${lesson.id} use`).toBeGreaterThan(8);
+      }
       expect(method!.idea.trim().length, `${lesson.id} idea`).toBeGreaterThan(20);
       expect(method!.steps.length, `${lesson.id} steps`).toBeGreaterThanOrEqual(2);
       for (const step of method!.steps) {
