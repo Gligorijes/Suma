@@ -5,6 +5,7 @@
 Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 3 covers a full path from arithmetic to quadratic equations — six topics, 28 lessons, **102 question templates**, and a **53-skill knowledge graph** — plus **kid-simple “in plain words” explanations with real-life uses, method briefings, and step-by-step worked solutions**, a **skill map**, and an **adaptive check-up** that traces a missed limit back to the algebra underneath it. It also includes **Gradivo** — the complete Serbian elementary-school math curriculum for grades 1–8 as 88 detailed written lessons in Serbian, organised by grade and unit.
 
 - **Live repo:** [github.com/Gligorijes/Suma](https://github.com/Gligorijes/Suma)
+- **Next phase & handoff plan:** [`sledeca-faza.md`](sledeca-faza.md) (what is done, what comes next, how to continue from another computer)
 - **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Drizzle ORM
 - **Hosting target:** Vercel Hobby (or any Next.js host) + a free PostgreSQL database such as Neon or Supabase
 
@@ -259,6 +260,7 @@ src/
     site.ts                      Site URL + shared SEO constants
 docs/
   curriculum.md                  Full 30-module roadmap + implemented status
+sledeca-faza.md                  Handoff + plan for the next phase (Serbian)
 drizzle/                         SQL migrations (checked in)
 ```
 
