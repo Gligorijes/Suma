@@ -360,12 +360,17 @@ export default function HomePage() {
                 <p className="mt-4 max-w-xl leading-relaxed text-ink/80">
                   Svih 8 razreda i {GRADIVO_LESSON_COUNT} detaljnih lekcija na srpskom: prosto
                   objašnjenje, čemu služi, pravila i formule, rešeni primeri korak po korak i
-                  najčešće greške — po redu kako se uči u školi.
+                  najčešće greške — po redu kako se uči u školi. Svaka lekcija se završava kvizom
+                  „Proveri znanje“, a ceo put od osnovne škole do prijemnog za FTN i PMF vodi kroz
+                  Generalno učenje.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Link href="/gradivo" className="btn btn-primary">
                     Otvori gradivo
                     <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
+                  </Link>
+                  <Link href="/ucenje" className="btn btn-secondary">
+                    Generalno učenje
                   </Link>
                   <Link href="/gradivo/1" className="btn btn-secondary">
                     Kreni od 1. razreda

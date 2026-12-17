@@ -3,8 +3,8 @@
 > Ovaj dokument je napisan tako da možeš da nastaviš rad sa **drugog računara** (novi klon repozitorijuma, nova OpenCode sesija) bez izgubljenog konteksta.
 >
 > **Poslednje ažuriranje:** 17. 12. 2026.
-> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `a9c8444` (Faza A)
-> **Stanje:** `npm run check` prolazi (61 test u 6 fajlova), `npm run build` prolazi (151 statička stranica). **Faza A (interaktivne vežbe za Gradivo 1–8) je završena.**
+> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `a9c8444` (Faza A) + H1 commit
+> **Stanje:** `npm run check` prolazi (66 testova u 7 fajlova), `npm run build` prolazi (152 statičke stranice). **Završeni: Faza A (kvizovi za Gradivo 1–8) i Faza H1 („Generalno učenje“ hub `/ucenje`).** Sledeći glavni prioritet: **H2 — srednja škola 1–4** i **H3 — prijemni za FTN/PMF**.
 
 ---
 
@@ -84,19 +84,34 @@ npm run build      # produkcioni build
 - **Copy:** `/gradivo` overview pominje kviz (hero lista „06 Proveri znanje (kviz)“, intro i CTA); README i `docs/curriculum.md` ažurirani.
 - **Browser QA:** Playwright privremeno (`npm install --no-save --package-lock=false playwright`, uklonjen pre commita) — 1440, 768, 390 i 320 bez horizontalnog prelivanja i bez grešaka u konzoli; ceo tok kviza (5 tačnih → 5/5, najbolji skor, reload, ponavljanje, netačan odgovor sa tačnim odgovorom i koracima), tastatura (1–4, Enter) i unos negativnog razlomka. Provereno da `suma.progress.v1` ostaje nepromenjen.
 
-### 1.4 Testovi i kvalitet
+### 1.4 Faza H1 — „Generalno učenje“ hub `/ucenje` (završeno)
 
-- **6 test fajlova / 61 test** (`npm run check`):
+- **Cilj (odluka vlasnika):** Suma treba da bude **generalno učenje** — jedan put od 1. razreda osnovne preko cele srednje škole do prijemnog za **FTN i PMF** (i srodne tehničke i prirodno-matematičke fakultete), sa ekstremnim predznanjem iz matematike.
+- **Stranica `/ucenje`** (`src/app/ucenje/page.tsx`, statička, u `sitemap.xml`, meta + OG + JSON-LD `CollectionPage`/`BreadcrumbList`, u glavnoj navigaciji „Učenje“ i mobilnom meniju „Generalno učenje“, footeru i home promo sekciji):
+  - Hero sa misijom i 3 faze („Put učenja · 3 faze“).
+  - **Faza 1 — Osnovna škola (1–8. razred) — Dostupno:** klijentski dashboard `UcenjeDashboard` (`src/components/ucenje-dashboard.tsx`) čita `suma.gradivo.v1` (async hydrate, bez `set-state-in-effect` greške) i računa: ukupno završene kvizove `/88`, prosečan najbolji skor, broj pokušaja, koliko je još do kraja, karticu „Sledeći korak“ (prva lekcija bez završenog kviza → dugme „Nastavi učenje“), kao i 8 kartica razreda sa progres barom, „Nastavi“ linkom ka sledećoj lekciji i linkom ka razredu. Kad je sve završeno: preporuka najslabije lekcije (`weakestLesson`) ili poruka za savršen 5/5. Ništa se ne šalje na server i `suma.progress.v1` se ne dira.
+  - **Faza 2 — Srednja škola (1–4. razred) — U pripremi:** plan od 4 razreda, **19 modula i 89 tematskih lekcija** (1. razred 5 modula / 27 lekcija; 2. razred 5 / 22; 3. razred 5 / 22; 4. razred 4 / 18) po uzoru na gimnazijski program — skupovi i realni brojevi, polinomi, jednačine i nejednačine, funkcije, planimetrija; eksponencijalne i logaritamske funkcije, trigonometrija, analitička geometrija, stereometrija, kombinatorika i verovatnoća; nizovi, granične vrednosti i izvod, kompleksni brojevi, konusni preseci, verovatnoća i statistika; integrali, diferencijalne jednačine, matrice i linearna algebra, prijemni intenziv. Moduli su `<details>` accordion sa spiskom lekcija i opisom.
+  - **Faza 3 — Prijemni za FTN i PMF — U pripremi:** dve kartice smerova (`FTN — Fakultet tehničkih nauka` i `PMF — Prirodno-matematički fakulteti`) sa fokusom prijemnog i ciljevima, zajednička osnova (`CORE_GOALS`) i 5 koraka metoda (`STUDY_METHOD`: dijagnostika → razumevanje → provera znanja → prijemni zadaci → simulacije i greške).
+- **Podaci i helperi:** `src/lib/ucenje/roadmap.ts` (faze, 4 razreda, moduli, FTN/PMF smerovi, ciljevi, metod; izvoz `HIGH_SCHOOL_MODULE_COUNT = 19`, `HIGH_SCHOOL_LESSON_COUNT = 89`), `progress.ts` (`computeUcenjeStats`, `QUIZ_MAX_SCORE = 5`, `lessonKey`), `meta.ts` (`buildUcenjeGradeMeta` — lagani slug/title/href za 88 lekcija, bez uvlačenja teksta lekcija u klijentski bundle).
+- **Header:** dodat desktop link „Učenje“ i mobilni „Generalno učenje“; pošto sada ima 6 linkova, desktop navigacija i account ikonica se prikazuju od `lg` (1024px), a ispod toga je hamburger meni. Provereno na 1440, 1024, 768, 390 i 320 (nav se ne preklapa sa account ikonom).
+- **Testovi:** `src/lib/ucenje/ucenje.test.ts` — 5 novih testova (ukupno **66 testova u 7 fajlova**): struktura roadmap-a (3 faze, 4 razreda, 19 jedinstvenih modula, 89 lekcija, FTN/PMF smerovi, metod, bez placeholdera), progress helperi (prazno stanje, parcijalno, ponovljeni pokušaji, najslabija lekcija, savršen 5/5, `attempts: 0` se ne računa), realni `buildUcenjeGradeMeta` (8 razreda / 88 lekcija, svaka ima plan sa 5 pitanja, `nextLesson` napreduje).
+- **Browser QA:** Playwright privremeno — `/ucenje`, `/`, `/gradivo`, `/gradivo/1/skupovi` na 1440, 1024, 768, 390 i 320 bez horizontalnog prelivanja i grešaka u konzoli; desktop i mobilni meni; `<details>` accordion (19 modula); dashboard sa praznim i ubacenim `suma.gradivo.v1` (3/88, 80%, 2/10 i 1/12 kvizova, sledeća lekcija „Tačka, linije i figure“, `aria-valuenow=3`), klik na „Nastavi učenje“ vodi u lekciju; home promo i `sitemap.xml` sadrže `/ucenje`. Popravljen overflow dugmadi u zaglavlju sekcije na 320px (`w-full sm:w-auto`).
+- **Build:** **152 statičke stranice** (dodata `/ucenje`).
+
+### 1.5 Testovi i kvalitet
+
+- **7 test fajlova / 66 testova** (`npm run check`):
   - `src/lib/engine/engine.test.ts` — 16 testova: šabloni, oracles za svih 102 šablona × 60 seed-ova (1.680 lekcija / 16.800 pitanja), koraci u detaljnim temama, answer checking, sesija.
   - `src/lib/methods.test.ts` — 2 testa: kompletnost svih 28 method brief-ova.
   - `src/lib/progress.test.ts` — 17 testova: streak, otključavanje 6 tema, legacy progres, merge, sanitizacija.
   - `src/lib/checkup.test.ts` — 12 testova: adapter grananje, root gap, zaključane preporuke.
   - `src/lib/gradivo/gradivo.test.ts` — 5 testova: 8 razreda / 88 lekcija, struktura svake lekcije, jedinstveni slugovi, validni practice linkovi, balansirani `[[a/b]]`, pokrivenost ključnih pojmova po razredima (iz programa), prev/next navigacija.
   - `src/lib/gradivo/quiz/gradivo-quiz.test.ts` — 9 testova: 88 planova × 5 pitanja, 249 šablona, 60 seed-ova × 88 lekcija × 5 pitanja (26.400 pitanja) + direktni šablon × format (oracles), dedupe, determinizam, potpisani razlomci/decimale, sanitizacija i najbolji skor u `suma.gradivo.v1`.
-- **Ručno browser testirano** (Playwright se instalira privremeno i uklanja pre commita): desktop 1440, tablet 768, mobilni 390 i 320 — bez horizontalnog prelivanja i bez grešaka u konzoli, uključujući ceo tok Gradivo kviza.
-- **Build:** sve javne stranice su statički generisane (SSG): 28 lekcija kursa, 6 tema, 8 razreda Gradiva, 88 lekcija Gradiva + ostale stranice (151 statička stranica ukupno).
+  - `src/lib/ucenje/ucenje.test.ts` — 5 testova: roadmap (3 faze, 4 razreda, 19 modula, 89 lekcija, FTN/PMF smerovi, 5 koraka metoda), progress helperi (prazno/parcijalno/ponovljeno/savršeno, `attempts: 0`, najslabija lekcija), realni `buildUcenjeGradeMeta` (8 razreda / 88 lekcija, svaka ima plan sa 5 pitanja, `nextLesson` napreduje).
+- **Ručno browser testirano** (Playwright se instalira privremeno i uklanja pre commita): desktop 1440, tablet 768, mobilni 390 i 320 — bez horizontalnog prelivanja i bez grešaka u konzoli, uključujući ceo tok Gradivo kviza i `/ucenje` dashboard (1440 / 1024 / 768 / 390 / 320).
+- **Build:** sve javne stranice su statički generisane (SSG): 28 lekcija kursa, 6 tema, 8 razreda Gradiva, 88 lekcija Gradiva, `/ucenje` + ostale stranice (**152 statičke stranice ukupno**).
 
-### 1.5 Bitniji commitovi
+### 1.6 Bitniji commitovi
 
 | Commit | Šta je urađeno |
 | --- | --- |
@@ -112,6 +127,7 @@ npm run build      # produkcioni build
 | `7bb5d02` | „In plain words“ + „Why you'll use it“ za sve lekcije |
 | `b2c6131` | **Gradivo 1–8** (88 lekcija, 39 celina, srpski) |
 | `a9c8444` | **Faza A — kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
+| H1 commit | **Faza H1 — „Generalno učenje“ hub `/ucenje`:** dashboard napretka iz `suma.gradivo.v1`, roadmap 3 faze / 4 razreda srednje škole (19 modula, 89 lekcija u planu), FTN i PMF smerovi, novi nav link „Učenje“ (lg breakpoint), 5 novih testova (66 ukupno), docs |
 
 ---
 
@@ -125,6 +141,7 @@ src/
     skills/                        Skill mapa
     checkup/                       Adaptivni check-up
     topics/                        Javne topic stranice
+    ucenje/page.tsx                Generalno učenje hub: dashboard napretka + roadmap (3 faze, srednja škola, FTN/PMF)
     gradivo/
       page.tsx                     Gradivo pregled (8 razreda)
       [grade]/page.tsx             Razred: celine + lekcije
@@ -137,6 +154,7 @@ src/
     lesson-player.tsx              Method briefing, pitanja, StepSolution, completion
     gradivo-text.tsx               [[a/b]] + MathText renderer za Gradivo
     gradivo-quiz.tsx               „Proveri znanje“ kviz u Gradivo lekciji (klijent: pitanja, feedback, koraci, rezultat, localStorage)
+    ucenje-dashboard.tsx           Klijentski dashboard za /ucenje (čita suma.gradivo.v1: progres po razredima, sledeći korak)
     course-map.tsx, skill-map.tsx, checkup-player.tsx, topic-*.tsx
     site-header.tsx, site-footer.tsx, app-provider.tsx, account-panel.tsx
     math-text.tsx, fraction-bar.tsx, logo.tsx
@@ -155,6 +173,10 @@ src/
         storage.ts                 suma.gradivo.v1: parse/sanitize + recordGradivoQuizResult (best, attempts)
         gradivo-quiz.test.ts       9 testova: planovi, 60 seed-ova × 88 lekcija, oracles, storage
         testing/                   oracle.ts + verify-low/middle/high.ts (nezavisne provere šablona)
+    ucenje/                        roadmap.ts (3 faze, 4 razreda srednje škole, 19 modula / 89 lekcija, FTN/PMF smerovi, 5 koraka metoda)
+      progress.ts                  computeUcenjeStats, QUIZ_MAX_SCORE = 5, lessonKey (čist progres iz suma.gradivo.v1)
+      meta.ts                      buildUcenjeGradeMeta (lagani slug/title/href za 88 lekcija)
+      ucenje.test.ts               5 testova: roadmap, progress helperi, realni Gradivo meta (88 lekcija × 5 pitanja)
     engine/
       types.ts, rng.ts, fractions.ts
       templates.ts                 102 šablona + registry (skillId)
@@ -187,6 +209,8 @@ next.config.ts                     Security headers itd.
 - **Gradivo kviz:** 5 pitanja po lekciji; planovi u `src/lib/gradivo/quiz/plans.ts` (ključ `"razred/slug"`), šabloni u `templates/gradeN.ts`. Svaki šablon vraća `steps` (≥ 2 ne-prazna koraka) i `explanation`; `generateGradivoQuiz` odbija duplikate i validira kroz `assertValidQuestion`. Nov šablon mora biti u najmanje jednom planu (test traži da svaki registrovani šablon bude iskorišćen) i imati oracle: računski u `testing/verify-low.ts` / `verify-middle.ts` / `verify-high.ts`, a ručni fact pool u `FACT_POOLS` u `testing/oracle.ts`.
 - **Gradivo kviz i progres:** rezultati idu isključivo u `suma.gradivo.v1` (`{ version: 1, read: [], quiz: { "razred/slug": { best, attempts } } }`); ne dirati `suma.progress.v1`, XP, skill graf, otključavanje ni sync. `best` je najbolji broj tačnih od 5, `attempts` broj završenih pokušaja; `read` je rezervisan za D1.
 - **Unos odgovora u Gradivo kvizu:** `sanitizeTypedAnswer` pretvara decimalni zarez u tačku i čuva vodeći minus za decimalne i negativne razlomke; `checkAnswer` za choice poredi tačan tekst opcije (zato su opcije jedinstvene, a `answer` je jedna od njih). Negativni decimalni odgovori i negativni razlomci koriste `inputMode: "text"` da telefonska tastatura ponudi minus.
+- **Generalno učenje (`/ucenje`):** roadmap je u `src/lib/ucenje/roadmap.ts` (3 faze; 4 razreda srednje škole, 19 modula, 89 lekcija; FTN/PMF smerovi; 5 koraka metoda), progress helperi u `progress.ts` (`computeUcenjeStats`, `QUIZ_MAX_SCORE = 5` — mora odgovarati broju pitanja u kviz planovima), lagana meta u `meta.ts` (`buildUcenjeGradeMeta`; ne uvlačiti Gradivo tekst u klijentski bundle). `/ucenje` je statička stranica, a dashboard klijentski čita `suma.gradivo.v1` kroz async hydrate i ne dira `suma.progress.v1`. Kad se dodaju srednjoškolske lekcije/kvizovi: ažurirati `roadmap.ts`, test `ucenje.test.ts` (19 modula / 89 lekcija / 3 faze) i dokumentaciju, pa povezati status „U pripremi“ → „Dostupno“.
+- **Header breakpoint:** desktop navigacija (6 linkova: Course map, Učenje, Gradivo, Skill map, Check-up, Topics) i account ikonica se prikazuju od `lg` (1024px); ispod toga je hamburger meni („Generalno učenje“). Ne vraćati na `md` bez provere da se navigacija ne preklapa sa account ikonom na 768–1023px.
 - **Unlock:** teme/lekcije se otključavaju po redu; `progress.ts` čuva `started` mapu da stare započete teme ostanu otvorene.
 - **Next.js 16:** pročitati `node_modules/next/dist/docs/` pre većih izmena; `AGENTS.md` blok na vrhu se ne uklanja ručno (regeneriše ga `next dev`).
 - **Dinamičke rute:** `export const dynamicParams = false` + `generateStaticParams` za sve postojeće slugove (nepostojeće → pravi 404).
@@ -199,7 +223,7 @@ next.config.ts                     Security headers itd.
 
 ## 4. Sledeća faza — šta treba uraditi
 
-> **Faza A je završena (17. 12. 2026).** Sledeći koraci su Faza B (sadržaj, vizuali, prevod) i Faza F1 (GitHub Actions CI); faze B–G raditi jednu po jednu i posle svake ažurirati ovaj dokument.
+> **Faza A i Faza H1 su završene (17. 12. 2026).** Glavni sledeći prioritet je **Faza H**: H2 (srednja škola 1–4 — 19 modula / 89 lekcija) i H3 (prijemni za FTN i PMF), jer je cilj generalno učenje do fakulteta. Uz to su Faza B (sadržaj/vizuali osnovne škole) i F1 (GitHub Actions CI) i dalje otvorene; faze raditi jednu po jednu i posle svake ažurirati ovaj dokument.
 
 ### Faza A — Interaktivne vežbe za Gradivo 1–8 ✅ (završeno 17. 12. 2026)
 
@@ -280,11 +304,22 @@ next.config.ts                     Security headers itd.
 ### Faza G — Kasnije ideje (van trenutnog obima)
 
 - [ ] Lokalizacija celog UI-a na srpski (trenutno engleski UI + srpsko Gradivo).
-- [ ] Srednja škola / trigonometrija / izvodi / kompleksni brojevi (Gradivo i kurs).
+- [ ] Srednja škola / trigonometrija / izvodi / kompleksni brojevi — **prebačeno u Fazu H (H2)**.
 - [ ] Gradivo za druge predmete? (nije u planu).
 - [ ] PWA / offline režim (service worker).
 - [ ] Roditeljski/nastavnički prikaz napretka, izvoz podataka.
 - [ ] Različiti profili na istom uređaju.
+
+### Faza H — Generalno učenje: srednja škola i prijemni (glavni prioritet)
+
+> Cilj vlasnika: posle Sume lako upisati bilo koji faks — prirodno-matematički (PMF) ili FTN — tj. ekstremno predznanje iz matematike. H1 je urađen; H2–H5 su plan.
+
+- [x] **H1. Hub „Generalno učenje“ (`/ucenje`) i dashboard napretka** — urađeno (detalji u 1.4): 3 faze, 8 razreda osnovne sa progresom iz `suma.gradivo.v1` i sledećim korakom, plan srednje škole (4 razreda, 19 modula, 89 lekcija) sa `<details>` modulima, FTN/PMF smerovi, 5 koraka metoda, navigacija „Učenje“ + `lg` breakpoint.
+- [ ] **H2. Srednja škola 1–4 — sadržaj, kvizovi i progres.** Pretvoriti plan iz `src/lib/ucenje/roadmap.ts` (19 modula / 89 lekcija) u žive lekcije po istom Gradivo formatu (`plainTalk`, `why` + 3 `uses`, `notes` sa formulama, 2+ rešena primera sa koracima, `watchOut`, `keyPoints`) + kviz od 5 pitanja + koraci + oracle testovi. Predlog reda rada po razredima: **1. razred (27 lekcija) → 2. razred (22) → 3. razred (22) → 4. razred (18)**. Na početku H2 odlučiti strukturu podataka i ruta (npr. `src/lib/srednja/` + `/ucenje/srednja-skola/[year]/[lesson]` ili generalizacija Gradivo ruta) i storage za kvizove (proširenje `suma.gradivo.v1` ključevima `s1/...` ili novi ključ `suma.srednja.v1`), pa povezati dashboard `/ucenje` (status „U pripremi“ → „Dostupno“, progres po razredima).
+- [ ] **H3. Prijemni modul za FTN i PMF.** Zbirke zadataka po tipovima (algebra i funkcije, trigonometrija, geometrija, nizovi/analiza, verovatnoća), zadaci sa prijemnih rokova, simulacije pod vremenom, analiza grešaka i beležnik grešaka, individualni plan ponavljanja; povezati sa lekcijama i dashboardom.
+- [ ] **H4. Dijagnostika predznanja.** Kratak adaptivni ulazni test (po uzoru na `/checkup`) koji odredi odakle da se krene na `/ucenje` — za osnovnu i za srednju školu — i preporuči prve lekcije/kvizove.
+- [ ] **H5. Mastery i progres kroz sve faze.** Proširiti lokalni store i dashboard (završene lekcije, kvizovi, simulacije, tačnost po oblastima, vreme), eventualno sync sa nalogom uz očuvanje privatnosti.
+- Napomena: sadržaj srednje škole i prijemnog je veliki posao — raditi po razredima/celinama, sa oracle testovima i browser QA posle svake celine, i ažurirati brojke u sekciji 6.
 
 ---
 
@@ -305,13 +340,15 @@ next.config.ts                     Security headers itd.
 13. **Veliki fajlovi sadržaja:** `grade5.ts`, `grade7.ts`, `grade8.ts`, `templates.ts` su veliki; izmene radi ciljano (`edit`) i posle svake veće izmene pokreni `npm run check`.
 14. **Gradivo kviz — oracle pokrivenost:** svaki novi šablon mora biti u planu (test traži da svi registrovani šabloni budu iskorišćeni) i mora imati proveru: računski šabloni idu u `testing/verify-low.ts` / `verify-middle.ts` / `verify-high.ts` (po `templateId`), a ručni fact pool-ovi u `FACT_POOLS` u `testing/oracle.ts`. Ako šablon nije ni u jednom, test pada sa „No oracle verification logic for this template“.
 15. **Gradivo kviz — unos odgovora:** `sanitizeTypedAnswer` pretvara `,` u `.` za decimale i čuva vodeći minus za decimalne i negativne razlomke; `checkAnswer` za choice poredi tačan tekst opcije, pa opcije moraju biti jedinstvene i `answer` mora biti jedna od njih. Negativni decimalni odgovori i negativni razlomci koriste `inputMode: "text"` da telefonska tastatura ponudi minus. `checkAnswer` decimalni zarez prihvata samo ako je već normalizovan u tačku (kroz `sanitizeTypedAnswer`).
-16. **Gradivo kviz je klijentski:** `GradivoQuiz` uvozi registar od 249 šablona (kao što `LessonPlayer` uvozi 102 šablona kursa); stranice lekcija ostaju SSG (151 statička stranica). Rezultati se čuvaju samo lokalno (`suma.gradivo.v1`) i ne sinhronizuju se sa nalogom.
+16. **Gradivo kviz je klijentski:** `GradivoQuiz` uvozi registar od 249 šablona (kao što `LessonPlayer` uvozi 102 šablona kursa); stranice lekcija ostaju SSG (152 statičke stranice). Rezultati se čuvaju samo lokalno (`suma.gradivo.v1`) i ne sinhronizuju se sa nalogom.
+17. **`/ucenje` dashboard i `suma.gradivo.v1`:** klijentski dashboard (`ucenje-dashboard.tsx`) čita samo lokalni store kroz async hydrate (kao `GradivoQuiz`) i računa progres preko čistih helpera u `src/lib/ucenje/progress.ts` (`computeUcenjeStats`, `QUIZ_MAX_SCORE = 5`, `lessonKey`). Ne importovati generator/templates/Gradivo tekst u dashboard — server šalje lagani `gradeMeta` iz `buildUcenjeGradeMeta()`. „Završen kviz“ znači `attempts > 0`; `nextLesson` je prva lekcija u redosledu bez završenog kviza; `weakestLesson` je završena lekcija sa najnižim `best < 5`. `QUIZ_MAX_SCORE` mora ostati 5 (test proverava sva 88 plana).
+18. **Header breakpoint:** zbog 6 desktop linkova navigacija i account ikonica su od `lg` (1024px), a ispod je hamburger meni; svaka izmena headera mora da prođe browser proveru na 1440, 1024, 768, 390 i 320 (da se navigacija ne preklopi sa account ikonom i da meni radi). Na 320px dugmad u zaglavlju sekcija sa `flex-wrap` moraju imati `w-full sm:w-auto` (bez `shrink-0`), inače prave horizontalni overflow.
 
 ---
 
 ## 6. Šta treba ažurirati kada se menjaju brojevi
 
-Trenutne vrednosti (posle Faze A): **6 tema · 28 lekcija · 102 šablona kursa · 53 veštine · 8 skill grupa · 28 method brief-ova · 88 Gradivo lekcija · 39 celina · 8 razreda · 249 Gradivo kviz šablona (166 input+choice, 83 choice-only) · 88 kviz planova × 5 pitanja · 61 test u 6 fajlova · 151 statička stranica.**
+Trenutne vrednosti (posle Faze A i H1): **6 tema · 28 lekcija · 102 šablona kursa · 53 veštine · 8 skill grupa · 28 method brief-ova · 88 Gradivo lekcija · 39 celina · 8 razreda · 249 Gradivo kviz šablona (166 input+choice, 83 choice-only) · 88 kviz planova × 5 pitanja · Generalno učenje: 3 faze, 4 razreda srednje škole, 19 modula / 89 lekcija u planu, 2 smera (FTN, PMF) · 66 testova u 7 fajlova · 152 statičke stranice.**
 
 Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` ili ručno:
 
@@ -332,7 +369,9 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 | `src/app/account/page.tsx`, `src/components/account-panel.tsx` | „28 lessons across six topics“ |
 | `src/lib/site.ts` | `SITE_DESCRIPTION` (pominje Gradivo/oblasti) |
 | `src/app/opengraph-image.tsx` | tekst na OG slici |
-| `README.md`, `docs/curriculum.md`, `sledeca-faza.md` | opisi, brojevi (uklj. 249 kviz šablona, 88 planova, 5 pitanja, 61 test), test sekcija |
+| `src/lib/ucenje/ucenje.test.ts` | 3 faze, 4 razreda (1–4), 19 modula, 89 lekcija, FTN/PMF smerovi, 5 koraka metoda, 88 Gradivo lekcija × 5 pitanja |
+| `src/app/ucenje/page.tsx` | copy o Generalnom učenju: „88 lekcija“, „88 kvizova“, „4 razreda srednje škole u planu“; brojevi modula/lekcija dolaze iz `roadmap.ts` |
+| `README.md`, `docs/curriculum.md`, `sledeca-faza.md` | opisi, brojevi (uklj. 249 kviz šablona, 88 planova, 5 pitanja, 19 modula / 89 lekcija, 66 testova, 152 stranice), test sekcija |
 | `src/app/gradivo/page.tsx` | copy o kvizu (hero lista „06 Proveri znanje (kviz)“, intro i CTA) — brojevi šablona nisu hardkodovani |
 
 ---
@@ -344,6 +383,7 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 - [ ] Ručna provera u browseru: desktop (1440), tablet (768), mobilni (390 i 320) — bez horizontalnog prelivanja i bez grešaka u konzoli.
 - [ ] Novi tekstovi na srpskom su u latinici, sa školskim terminima i ispravnim matematičkim simbolima; `summary` bez `[[`.
 - [ ] Ako je nov Gradivo kviz šablon: u planu je (svaki registrovani šablon mora biti iskorišćen), vraća `steps` (≥ 2) i `explanation`, ima oracle u `testing/` ili je u `FACT_POOLS`; `npm run check` prolazi.
+- [ ] Ako se menja `/ucenje` roadmap ili header: ažurirani `roadmap.ts` + `ucenje.test.ts`, brojke u sekciji 6 i README/docs; browser QA na 1440 / 1024 / 768 / 390 / 320.
 - [ ] Ako su se promenili brojevi — ažurirane sve stavke iz sekcije 6.
 - [ ] Ako je nova ruta — dodata u `sitemap.ts`, `generateStaticParams`, `dynamicParams = false`, meta podaci.
 - [ ] Ažurirani `README.md`, `docs/curriculum.md` i po potrebi ovaj dokument (`sledeca-faza.md`).
@@ -353,10 +393,10 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 
 ## 8. Predlog prvih koraka za sledeću sesiju
 
-1. `git clone` (ili `git pull`) i `npm install`, pa `npm run check` i `npm run build` — potvrdi da je sve zeleno (61 test / 6 fajlova, 151 statička stranica).
-2. Otvori `/gradivo/1/skupovi` i `/gradivo/8/lopta` u browseru i prođi kroz kviz „Proveri znanje“ da vidiš kako Faza A izgleda; `suma.gradivo.v1` u DevTools → Application → Local Storage pokazuje najbolji skor.
-3. Sledeći brzi dobitak je **F1 (GitHub Actions CI)**: `.github/workflows/ci.yml` sa Node 22/24, `npm ci`, `npm run check`, `npm run build` (baza nije potrebna za build).
-4. Zatim **Faza B**: B1 lektura + test za ćirilična slova, B2 SVG dijagrami za geometriju (`GradivoDiagram`), B4 pojmovnik `/gradivo/pojmovnik`, B6 štampa, B7 srpski OG image za `/gradivo`.
-5. Posle svake faze: `npm run check`, `npm run build`, browser QA (1440 / 768 / 390 / 320), commit + push, ažuriraj ovaj dokument (čekiraj urađeno i upiši nove brojke). Ako menjaš Gradivo kviz šablone, ne zaboravi oracle (`testing/verify-*.ts` ili `FACT_POOLS`).
+1. `git clone` (ili `git pull`) i `npm install`, pa `npm run check` i `npm run build` — potvrdi da je sve zeleno (66 testova / 7 fajlova, 152 statičke stranice).
+2. Otvori `/ucenje` u browseru: prođi kroz dashboard (prazno stanje → posle nekoliko kvizova iz `/gradivo/1/skupovi` vidiš progres, najbolji skor i „Sledeći korak“), pa otvori sekcije za srednju školu i prijemni. `suma.gradivo.v1` u DevTools → Application → Local Storage pokazuje kvizove.
+3. **Glavni sledeći korak — Faza H2 (srednja škola 1. razred):** prvo odluči strukturu podataka/ruta i storage za kvizove srednje škole (vidi H2 u sekciji 4), zatim radi 27 lekcija 1. razreda po modulima iz `roadmap.ts` (`s1-*`): lekcija + kviz plan od 5 pitanja + kviz šabloni + oracles + povezivanje sa `/ucenje` dashboardom. Posle 1. razreda → 2 → 3 → 4.
+4. Kada srednja škola bude dostupna, kreni na **H3 (prijemni modul FTN/PMF)**: zbirke zadataka po tipovima, zadaci sa prijemnih rokova, simulacije pod vremenom i analiza grešaka.
+5. Uz to, kad zatreba predah od sadržaja: **F1 (GitHub Actions CI)** i **Faza B** (B1 lektura + test za ćirilična slova, B2 SVG dijagrami, B4 pojmovnik, B6 štampa, B7 OG image za `/gradivo`). Posle svake celine: `npm run check`, `npm run build`, browser QA (1440 / 1024 / 768 / 390 / 320), commit + push, ažuriraj ovaj dokument.
 
 Srećno! 📚

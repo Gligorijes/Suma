@@ -32,6 +32,20 @@ Every lesson uses the same structure, rendered by `/gradivo/[grade]/[lesson]`:
 
 The data is validated by tests: required keywords for every grade (matching the official programme list), minimum structure per lesson, balanced `[[a/b]]` stacked-fraction markup, valid practice links, and grade-scoped previous/next navigation. The quiz suite covers all 88 lesson plans and 249 templates across 60 seeds (26,400 generated lesson questions plus direct template × format runs), using independent oracles for the computational templates.
 
+## Generalno učenje — put od 1. razreda do fakulteta
+
+`/ucenje` is the „Generalno učenje“ hub that turns Gradivo into a long-term path toward technical and natural-science faculties (FTN, PMF and related schools). Sources: [`src/lib/ucenje/roadmap.ts`](../src/lib/ucenje/roadmap.ts), [`progress.ts`](../src/lib/ucenje/progress.ts), [`meta.ts`](../src/lib/ucenje/meta.ts), [`src/app/ucenje/page.tsx`](../src/app/ucenje/page.tsx), [`src/components/ucenje-dashboard.tsx`](../src/components/ucenje-dashboard.tsx), and tests in `ucenje.test.ts`.
+
+**Scale:** 3 stages · 8 + 4 grades · 19 high-school modules / 89 lesson topics planned · 2 entrance tracks (FTN, PMF).
+
+| Stage | Status | What it contains |
+| --- | --- | --- |
+| 1. Osnovna škola (1–8. razred) | **Available** | All 88 Gradivo lessons and their 5-question „Proveri znanje“ quizzes. The client dashboard reads `suma.gradivo.v1` locally: completed quizzes per grade, average best score, attempts, next unfinished lesson, weakest-lesson review. |
+| 2. Srednja škola (1–4. razred) | **Planned (next phase)** | 19 modules / 89 lesson topics. 1st year: sets & real numbers, polynomials & rational expressions, equations & inequalities, functions & graphs, planimetry (27 topics). 2nd year: exponentials & logarithms, trigonometry, analytic geometry, stereometry, combinatorics & probability (22). 3rd year: sequences, limits & derivatives, complex numbers, conics, probability & statistics (22). 4th year: integrals & applications, differential equations, matrices & linear algebra, entrance-exam intensive (18). |
+| 3. Prijemni za FTN i PMF | **Planned** | Two tracks: FTN (technical faculties) and PMF (natural-mathematical faculties), each with exam focus and goals, a shared core list, and entrance-style tasks, timed simulations and error analysis. |
+
+The five-step study loop on the hub is: diagnostics → understanding (lesson) → quiz → entrance-style tasks → timed simulations and error analysis.
+
 ## Practice course: what is implemented now (v3)
 
 **Six topics · 28 lessons · 280 question slots per full run · 53 skills · 102 templates**

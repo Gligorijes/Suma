@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookMarked, Flame, List, Menu, Map, ShieldCheck, Sparkles, Target, UserRound, X, Zap } from "lucide-react";
+import { BookMarked, BookOpen, Flame, List, Menu, Map, ShieldCheck, Sparkles, Target, UserRound, X, Zap } from "lucide-react";
 import clsx from "clsx";
 import { Logo } from "@/components/logo";
 import { useApp } from "@/components/app-provider";
@@ -11,6 +11,7 @@ import { effectiveStreak } from "@/lib/progress";
 
 const desktopLinks = [
   { href: "/learn", label: "Course map", match: (path: string) => path === "/learn" || path.startsWith("/learn/") },
+  { href: "/ucenje", label: "Učenje", match: (path: string) => path === "/ucenje" || path.startsWith("/ucenje/") },
   { href: "/gradivo", label: "Gradivo", match: (path: string) => path === "/gradivo" || path.startsWith("/gradivo/") },
   { href: "/skills", label: "Skill map", match: (path: string) => path === "/skills" },
   { href: "/checkup", label: "Check-up", match: (path: string) => path === "/checkup" },
@@ -44,7 +45,7 @@ export function SiteHeader() {
         {/* On very narrow phones the mark leaves room for long XP/streak values. */}
         <Logo wordmarkClassName="hidden min-[360px]:inline" />
 
-        <nav aria-label="Main" className="ml-5 hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="ml-5 hidden items-center gap-1 lg:flex">
           {desktopLinks.map((link) => (
             <Link
               key={link.href}
@@ -75,7 +76,7 @@ export function SiteHeader() {
             </div>
           ) : null}
 
-          <Link href="/account" className="icon-btn hidden md:inline-grid" aria-label={accountLabel} title={accountLabel}>
+          <Link href="/account" className="icon-btn hidden lg:inline-grid" aria-label={accountLabel} title={accountLabel}>
             {user ? (
               <span className="grid h-7 w-7 place-items-center rounded-full bg-ink font-display text-xs font-extrabold uppercase text-cream">
                 {user.username.slice(0, 1)}
@@ -87,7 +88,7 @@ export function SiteHeader() {
 
           <button
             type="button"
-            className="icon-btn md:hidden"
+            className="icon-btn lg:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
@@ -101,10 +102,11 @@ export function SiteHeader() {
       {menuOpen ? (
         <div
           id="mobile-menu"
-          className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream shadow-[0_8px_0_rgba(21,32,51,0.12)] md:hidden"
+          className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream shadow-[0_8px_0_rgba(21,32,51,0.12)] lg:hidden"
         >
           <nav aria-label="Mobile" className="mx-auto grid max-w-6xl gap-1.5 px-4 py-4 sm:px-6">
             <MobileLink href="/learn" icon={<Map size={19} aria-hidden="true" />} title="Course map" subtitle="28 lessons, unlocked in order" active={pathname === "/learn"} />
+            <MobileLink href="/ucenje" icon={<BookOpen size={19} aria-hidden="true" />} title="Generalno učenje" subtitle="Od 1. razreda do prijemnog za FTN i PMF" active={pathname === "/ucenje" || pathname.startsWith("/ucenje/")} />
             <MobileLink href="/gradivo" icon={<BookMarked size={19} aria-hidden="true" />} title="Gradivo" subtitle="Kompletno gradivo 1–8. razreda" active={pathname === "/gradivo" || pathname.startsWith("/gradivo/")} />
             <MobileLink href="/skills" icon={<Target size={19} aria-hidden="true" />} title="Skill map" subtitle="53 skills and their prerequisites" active={pathname === "/skills"} />
             <MobileLink href="/checkup" icon={<Sparkles size={19} aria-hidden="true" />} title="Check-up" subtitle="Find the gap behind a limit" active={pathname === "/checkup"} />

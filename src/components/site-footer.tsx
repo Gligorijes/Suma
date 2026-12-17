@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 
 const exploreLinks = [
+  { href: "/ucenje", label: "Generalno učenje" },
   { href: "/learn", label: "Course map" },
   { href: "/gradivo", label: "Gradivo (1–8. razred)" },
   { href: "/gradivo/1", label: "1. razred" },
