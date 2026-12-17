@@ -59,9 +59,9 @@ export default function TopicsPage() {
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
                 Every Suma topic is a short, focused course with ten questions per lesson and an
-                explanation for every answer. Start at the top and work down—six topics and 28
-                lessons take you from place value to factoring, quadratic equations, and your first
-                limits.
+                explanation for every answer. Start at the top and work down-six topics and 28
+                lessons take you from place value to factoring, first limits, and quadratic
+                equations.
               </p>
             </div>
 

@@ -46,22 +46,20 @@ export function CourseMap() {
   const percent = Math.round((completed / total) * 100);
   const next = state.nextLesson;
 
-  const nextTopicSlug = next?.entry.topic.slug ?? null;
-  const openingByBoundary: Record<number, string> = {
-    6: "Arithmetic unlocked. Fractions is open.",
-    12: "Fractions unlocked. Decimals & percents is open.",
-    16: "Decimals & percents complete. Pre-Algebra is open.",
-    21: "Pre-Algebra complete. The Algebra bridge is open.",
-    25: "Algebra bridge complete. Quadratics is open.",
-  };
+  // When the next lesson is the first one in its topic, the learner has just
+  // finished the previous topic and opened a new one. Deriving this from the
+  // course data (instead of hard-coding lesson counts) keeps the headline
+  // correct whenever topics are added or reordered.
+  const openingTopic = next?.entry.lessonIndex === 0 && completed > 0 ? next.entry.topic : null;
+  const justFinishedTopic = openingTopic ? getPreviousTopic(openingTopic.slug) : undefined;
   const headline = !ready
     ? "Opening your trail…"
     : completed === 0
       ? "Your trail starts here."
       : state.allComplete
-        ? "All twenty-eight lessons done. Impressive."
-        : openingByBoundary[completed] && nextTopicSlug
-          ? openingByBoundary[completed]
+        ? `All ${total} lessons done. Impressive.`
+        : openingTopic && justFinishedTopic
+          ? `${justFinishedTopic.title} complete. ${openingTopic.title} is open.`
           : next && next.entry.topic.slug === "arithmetic"
             ? "You're building your arithmetic foundation."
             : next

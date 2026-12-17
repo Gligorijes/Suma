@@ -5,7 +5,7 @@ import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 const TITLE = "Skill map — See what you know and what it unlocks";
 const DESCRIPTION =
-  "Every Suma lesson is built from granular skills with explicit prerequisites. Track mastery across 53 skills, from mental addition and decimals to factoring, quadratics, and your first limits.";
+  "Every Suma lesson is built from granular skills with explicit prerequisites. Track mastery across 53 skills, from mental addition and decimals to factoring, first limits, and quadratics.";
 
 export const metadata: Metadata = {
   title: TITLE,

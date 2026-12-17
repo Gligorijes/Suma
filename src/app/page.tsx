@@ -115,7 +115,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-7 max-w-xl text-[1.08rem] leading-relaxed text-ink-soft sm:text-[1.17rem]">
               Short, game-like lessons that take you from arithmetic and fractions through
-              decimals, pre-algebra, factoring, quadratics, and your first limits. Ten questions
+              decimals, pre-algebra, factoring and first limits, and quadratics. Ten questions
               at a time, explained simply—and whenever you slip up, that question comes back
               until it sticks.
             </p>

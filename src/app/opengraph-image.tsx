@@ -80,7 +80,7 @@ export default async function OpenGraphImage() {
             </div>
             <div style={{ display: "flex", marginTop: 24, fontSize: 26, lineHeight: 1.35, color: "#526075" }}>
               Short, game-like lessons from arithmetic and fractions through pre-algebra,
-              quadratics, and first limits. Mistakes come back until they stick.
+              factoring, first limits, and quadratics. Mistakes come back until they stick.
             </div>
           </div>
 

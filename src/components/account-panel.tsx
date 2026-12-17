@@ -54,7 +54,9 @@ export function AccountPanel() {
   const [deleting, setDeleting] = useState(false);
 
   const streak = ready && today ? effectiveStreak(progress.streak, today) : 0;
-  const completed = getCourseState(progress).completedCount;
+  const courseState = getCourseState(progress);
+  const completed = courseState.completedCount;
+  const totalLessons = courseState.totalCount;
   const hasLocalProgress =
     progress.xp > 0 || progress.streak.current > 0 || Object.keys(progress.lessons).length > 0;
 
@@ -225,7 +227,7 @@ export function AccountPanel() {
             />
             <SignedInStat
               icon={<Check size={16} strokeWidth={3} aria-hidden="true" />}
-              value={`${completed}/12`}
+              value={`${completed}/${totalLessons}`}
               label="Lessons done"
               tone="bg-cobalt-soft"
             />

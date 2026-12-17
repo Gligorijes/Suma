@@ -10,7 +10,7 @@ const LEARN_DESCRIPTION =
 export const metadata: Metadata = {
   title: LEARN_TITLE,
   description:
-    "Your Suma course map. Twenty-eight short math lessons across six topics, from arithmetic and fractions through pre-algebra, factoring, quadratics, and first limits. Ten questions per lesson, instant explanations, XP, a skill map, and an adaptive check-up—free and no account needed.",
+    "Your Suma course map. Twenty-eight short math lessons across six topics, from arithmetic and fractions through decimals, pre-algebra, factoring, first limits, and quadratics. Ten questions per lesson, instant explanations, XP, a skill map, and an adaptive check-up-free and no account needed.",
   alternates: { canonical: "/learn" },
   openGraph: {
     type: "website",
@@ -58,7 +58,7 @@ export default function LearnPage() {
           <p className="mt-5 text-[1.08rem] leading-relaxed text-ink-soft">
             Start at the top and follow the trail. Finish a lesson to unlock the next one, and
             finish each topic to open the next—from arithmetic and fractions all the way through
-            pre-algebra, factoring, quadratics, and your first limits.
+            decimals, pre-algebra, factoring and first limits, and quadratics.
           </p>
         </div>
 
