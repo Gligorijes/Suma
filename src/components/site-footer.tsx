@@ -3,6 +3,10 @@ import { Logo } from "@/components/logo";
 
 const exploreLinks = [
   { href: "/learn", label: "Course map" },
+  { href: "/gradivo", label: "Gradivo (1–8. razred)" },
+  { href: "/gradivo/1", label: "1. razred" },
+  { href: "/gradivo/5", label: "5. razred" },
+  { href: "/gradivo/8", label: "8. razred" },
   { href: "/skills", label: "Skill map" },
   { href: "/checkup", label: "Limits check-up" },
   { href: "/topics", label: "All topics" },

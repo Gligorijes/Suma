@@ -13,6 +13,7 @@ import { HeroDemo } from "@/components/home/hero-demo";
 import { HomeCta } from "@/components/home/home-cta";
 import { TopicCard } from "@/components/topic-card";
 import { topics } from "@/lib/courses";
+import { GRADES, GRADIVO_LESSON_COUNT, gradivoGradeHref } from "@/lib/gradivo";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -337,6 +338,61 @@ export default function HomePage() {
               lessons are always yours to replay.
             </span>
           </p>
+        </div>
+      </section>
+
+      {/* Gradivo */}
+      <section className="border-b-2 border-ink bg-paper py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="hard-lg relative overflow-hidden rounded-[2rem] border-2 border-ink bg-lilac p-7 sm:p-10">
+            <div className="bg-grid-fine pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+            <div className="relative grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+              <div>
+                <p className="eyebrow text-ink-soft">
+                  <span className="eyebrow-dot" aria-hidden="true" />
+                  Gradivo · 1–8. razred
+                </p>
+                <h2 className="mt-3 font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-5xl">
+                  Kompletno gradivo osnovne škole.
+                  <br />
+                  Objašnjeno jednostavno.
+                </h2>
+                <p className="mt-4 max-w-xl leading-relaxed text-ink/80">
+                  Svih 8 razreda i {GRADIVO_LESSON_COUNT} detaljnih lekcija na srpskom: prosto
+                  objašnjenje, čemu služi, pravila i formule, rešeni primeri korak po korak i
+                  najčešće greške — po redu kako se uči u školi.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link href="/gradivo" className="btn btn-primary">
+                    Otvori gradivo
+                    <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />
+                  </Link>
+                  <Link href="/gradivo/1" className="btn btn-secondary">
+                    Kreni od 1. razreda
+                  </Link>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
+                {GRADES.map((grade) => (
+                  <Link
+                    key={grade.grade}
+                    href={gradivoGradeHref(grade.grade)}
+                    className="hard-sm flex flex-col items-center justify-center rounded-2xl border-2 border-ink bg-cream px-2 py-3.5 text-center transition-transform hover:-translate-y-0.5"
+                  >
+                    <span className="font-display text-2xl font-extrabold leading-none text-ink">
+                      {grade.grade}
+                    </span>
+                    <span className="mt-1 font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+                      razred
+                    </span>
+                    <span className="mt-1 text-[10px] leading-none text-ink-soft">
+                      {grade.lessons.length} lekcija
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

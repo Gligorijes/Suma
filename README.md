@@ -2,7 +2,7 @@
 
 **Short, game-like math lessons that are free forever.** No ads, no paywall, no hearts or energy limits, and no account required.
 
-Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 3 covers a full path from arithmetic to quadratic equations — six topics, 28 lessons, **102 question templates**, and a **53-skill knowledge graph** — plus **kid-simple “in plain words” explanations with real-life uses, method briefings, and step-by-step worked solutions**, a **skill map**, and an **adaptive check-up** that traces a missed limit back to the algebra underneath it.
+Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 3 covers a full path from arithmetic to quadratic equations — six topics, 28 lessons, **102 question templates**, and a **53-skill knowledge graph** — plus **kid-simple “in plain words” explanations with real-life uses, method briefings, and step-by-step worked solutions**, a **skill map**, and an **adaptive check-up** that traces a missed limit back to the algebra underneath it. It also includes **Gradivo** — the complete Serbian elementary-school math curriculum for grades 1–8 as 88 detailed written lessons in Serbian, organised by grade and unit.
 
 - **Live repo:** [github.com/Gligorijes/Suma](https://github.com/Gligorijes/Suma)
 - **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Drizzle ORM
@@ -40,6 +40,24 @@ Suma is a full-stack Next.js app for learning math through 10-question lessons. 
 - **Lesson player** with segmented progress, keyboard shortcuts (1–4 to pick an option, Enter to check/continue), accessible feedback, and a distraction-free layout.
 - **Completion summary** with XP earned, first-try accuracy, comebacks fixed, a shortcut to the next lesson, and a link to your skill map.
 
+### Gradivo: complete grades 1–8 curriculum (Serbian)
+
+`/gradivo` is a complete, textbook-style knowledge base for the Serbian elementary-school math programme (1–8. razred), written in Serbian (Latin script) with the terminology used in school: skupovi, razlomci, NZD i NZS, stepen, trougao, poligon, funkcija, stereometrija, and so on.
+
+- **Coverage:** 8 grades, 39 thematic units, **88 detailed lessons** — from position in space, sets, lines and numbers to 100 in grade 1, through fractions, decimals, divisibility, angles, integers, rational numbers, Pythagoras, polynomials, proportionality, similarity, linear functions, systems and solid geometry (prism, pyramid, cylinder, cone, sphere) in grade 8. Each grade follows the official programme list: every bullet from the curriculum has its own lesson(s).
+- **Every lesson has the same complete structure:**
+  - **Prosto objašnjenje** — the idea explained as simply as possible, with an everyday picture.
+  - **Čemu ovo služi?** — one plain sentence plus three concrete real-life uses.
+  - **Pojmovi i pravila** — all definitions, rules and formulas, with key formulas highlighted in dark “chalkboard” boxes.
+  - **Rešeni primeri** — worked examples with step-by-step solutions, a note on each line, and a final answer.
+  - **Pazi!** — the most common mistakes.
+  - **Zapamti** — a short recap of the must-know facts.
+  - **Vežba u kursu** (where available) — a direct link to the matching English game-like practice lesson.
+- **Pages are public and prerendered:** `/gradivo` (grade overview), `/gradivo/[grade]` (units and lesson cards), `/gradivo/[grade]/[lesson]` (full lesson with a sticky in-grade lesson navigator on desktop and previous/next links). They are indexed, carry Serbian metadata, Open Graph tags, `LearningResource` + `BreadcrumbList` structured data, and are included in `sitemap.xml`.
+- **Discoverability:** “Gradivo” is in the main navigation and mobile menu, linked from the home page promo section and the footer.
+- **Content source:** `src/lib/gradivo/grade1.ts` … `grade8.ts` with shared types and helpers in `src/lib/gradivo/index.ts`. Text supports `[[a/b]]` markup for stacked algebraic fractions, rendered by `GradivoText`.
+- **Language note:** the game-like course and UI stay in English; Gradivo is intentionally in Serbian so that terms match the school programme (e.g. NZD/NZS, delilac/sadržalac, brojevna poluprava).
+
 ### Knowledge graph, skill map, and adaptive check-up
 
 This is the core addition in v2, expanded in v3. Instead of tracking only broad course names, Suma tracks **53 granular skills** and the prerequisites between them ([`src/lib/skills.ts`](src/lib/skills.ts), [`docs/curriculum.md`](docs/curriculum.md)).
@@ -71,7 +89,7 @@ This is the core addition in v2, expanded in v3. Instead of tracking only broad 
 - **Graceful without a database.** If `DATABASE_URL` is not configured, the entire learning experience still works; the account page explains that sync is not switched on.
 
 ### Public pages and discoverability
-- Server-rendered/prerendered public pages: `/topics`, `/topics/arithmetic`, `/topics/fractions`, `/topics/decimals-percents`, `/topics/pre-algebra`, `/topics/algebra`, `/topics/quadratics`, `/skills`, `/checkup`, plus home and `/learn`.
+- Server-rendered/prerendered public pages: `/topics`, `/topics/arithmetic`, `/topics/fractions`, `/topics/decimals-percents`, `/topics/pre-algebra`, `/topics/algebra`, `/topics/quadratics`, `/gradivo`, `/gradivo/1`–`/gradivo/8`, all 88 `/gradivo/[grade]/[lesson]` pages, `/skills`, `/checkup`, plus home and `/learn`.
 - Per-page titles, descriptions, canonical URLs, Open Graph and Twitter metadata, and a generated 1200×630 OG image.
 - Topic pages include structured data (`Course`, `BreadcrumbList`, `FAQPage`), objectives, lesson plan, a worked sample question, FAQs, and internal links.
 - `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, and an SVG favicon.
@@ -200,6 +218,7 @@ src/
     skills/                      Knowledge map page
     checkup/                     Adaptive limits check-up page
     topics/                      Public topics index + prerendered topic pages
+    gradivo/                     Serbian grades 1–8: overview, grade pages, lesson pages
     account/                     Optional sync UI
     privacy/                     Plain-English privacy note
     api/
@@ -217,10 +236,12 @@ src/
     skill-map.tsx                Skill cards, prerequisites, mastery overview
     checkup-player.tsx           Adaptive check-up flow + root-gap results
     topic-card.tsx, topic-poster.tsx, topic-action.tsx
+    gradivo-text.tsx             Renders Serbian lesson text + stacked fractions
     account-panel.tsx            Sign up / sign in / delete UI
     math-text.tsx, fraction-bar.tsx, logo.tsx
   lib/
     courses.ts                   Topics & lessons (single source of truth)
+    gradivo/                     Grades 1–8 lessons (grade1.ts … grade8.ts, index.ts, test)
     skills.ts                    53-skill graph + prerequisite helpers
     methods.ts                   Worked method briefing for every lesson
     checkup.ts                   Adaptive decision tree + root-gap summary
@@ -291,17 +312,19 @@ npm run check
 npm run build
 ```
 
-The suite has **4 test files / 47 tests**:
+The suite has **5 test files / 52 tests**:
 - **Engine (16 tests):** fraction utilities; template/skill registration; graph validity (53 skills, no cycles, every prerequisite exists, every skill is practised in its primary lesson); 60-seed generation of all 28 lessons with independent answer oracles for all 102 templates including decimal arithmetic, integer operations, linear equations, slopes, factoring, quadratics, rational/radical expressions, and limits; step-by-step solution coverage for every question in the four detailed topics and validation of malformed steps; answer checking (including decimal and signed-integer input); input sanitizing; lesson session flow (XP, comeback delay, repeated misses, missed final question, ignored duplicate submissions).
 - **Methods (2 tests):** every lesson has a complete method briefing (kid-simple "in plain words" explanation, "why you'll use it" sentence with three real-life uses, precise idea, steps, worked example with notes, answer, and watch-out); methods match real lessons and Algebra bridge/Quadratics lessons carry full multi-step procedures.
 - **Progress (17 tests):** local-day date math across month/year/leap-year boundaries; streak creation, continuation, idempotence, and reset; completion records; sequential unlocking across all six topics; keeping legacy started topics unlocked after new topics are inserted; sanitizing malformed progress and skill evidence; merging lessons and skills without double-counting; mastery scoring and check-up evidence.
 - **Check-up (12 tests):** step/template/skill alignment; all adaptive paths across seeds; factoring vs rational-expression vs conjugate vs radical gap attribution; root-gap pruning; locked recommendation metadata; question limits (4–8); ignored invalid transitions.
+- **Gradivo (5 tests):** 8 grades with exact lesson counts (88 lessons, 39 units); every lesson has plain talk, why + 3 uses, at least 3 rules, 2 worked examples with steps, 2+ watch-outs and 3+ key points; unique slugs/hrefs, valid practice links, balanced `[[a/b]]` fraction markup with no placeholders; required curriculum keywords covered in every grade (sets, fractions, divisibility, angles, integers, Pythagoras, polynomials, similarity, solid geometry, etc.); previous/next lesson navigation and grade-scoped lookups.
 
 ---
 
 ## Design decisions and honest trade-offs
 
 - **A vertical slice, not 30 half-built courses.** The full curriculum proposal covers 30 modules. Building that breadth thinly would be worse than building one trustworthy path from arithmetic through quadratics and the first limits. v3 implements 53 skills across Arithmetic, Fractions, Decimals & percents (Module 3), Pre-Algebra (Modules 4–6), Algebra bridge (Modules 8–9, 11, and a Calculus 1 limits preview), and Quadratics (Module 10). [`docs/curriculum.md`](docs/curriculum.md) keeps the complete 30-module map with status labels and recommended next slices.
+- **Two languages, on purpose.** The interface and the game-like practice course are in English; Gradivo is written in Serbian because it mirrors the national curriculum and the exact terms children meet in school. Keeping Gradivo content data-driven (one file per grade) makes it easy to add an English translation later without touching the UI.
 - **Plain words, purpose, then procedure.** Learners of any age disengage when a rule feels arbitrary. Every lesson therefore starts with a kid-simple explanation in everyday words and an honest answer to "what is this for?", and only then the worked method; every question in the four detailed topics expands into numbered steps from the same numbers. The trade-off is a little more reading before the first question; the method screen is one click to skip and one tap (the book icon) to reopen, and it never costs XP or blocks progress.
 - **Strict topic unlocking** runs through all six topics: Arithmetic → Fractions → Decimals & percents → Pre-Algebra → Algebra bridge → Quadratics. The check-up can find an Algebra-bridge gap in a brand-new learner; in that case it shows the root gap, explains which topic unlocks the lesson, and sends the learner to their next unlocked step. A topic that is already started stays open when new topics are inserted before it in a later release. This is honest, though a future "place-out challenge" could let returning learners unlock a topic early.
 - **The check-up is a deterministic decision tree, not a psychometric model.** It is transparent, testable, and free to run. A Bayesian knowledge-tracing model over the same evidence is the natural upgrade later.

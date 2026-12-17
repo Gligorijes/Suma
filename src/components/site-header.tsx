@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Flame, List, Menu, Map, ShieldCheck, Sparkles, Target, UserRound, X, Zap } from "lucide-react";
+import { BookMarked, Flame, List, Menu, Map, ShieldCheck, Sparkles, Target, UserRound, X, Zap } from "lucide-react";
 import clsx from "clsx";
 import { Logo } from "@/components/logo";
 import { useApp } from "@/components/app-provider";
@@ -11,6 +11,7 @@ import { effectiveStreak } from "@/lib/progress";
 
 const desktopLinks = [
   { href: "/learn", label: "Course map", match: (path: string) => path === "/learn" || path.startsWith("/learn/") },
+  { href: "/gradivo", label: "Gradivo", match: (path: string) => path === "/gradivo" || path.startsWith("/gradivo/") },
   { href: "/skills", label: "Skill map", match: (path: string) => path === "/skills" },
   { href: "/checkup", label: "Check-up", match: (path: string) => path === "/checkup" },
   { href: "/topics", label: "Topics", match: (path: string) => path.startsWith("/topics") },
@@ -104,6 +105,7 @@ export function SiteHeader() {
         >
           <nav aria-label="Mobile" className="mx-auto grid max-w-6xl gap-1.5 px-4 py-4 sm:px-6">
             <MobileLink href="/learn" icon={<Map size={19} aria-hidden="true" />} title="Course map" subtitle="28 lessons, unlocked in order" active={pathname === "/learn"} />
+            <MobileLink href="/gradivo" icon={<BookMarked size={19} aria-hidden="true" />} title="Gradivo" subtitle="Kompletno gradivo 1–8. razreda" active={pathname === "/gradivo" || pathname.startsWith("/gradivo/")} />
             <MobileLink href="/skills" icon={<Target size={19} aria-hidden="true" />} title="Skill map" subtitle="53 skills and their prerequisites" active={pathname === "/skills"} />
             <MobileLink href="/checkup" icon={<Sparkles size={19} aria-hidden="true" />} title="Check-up" subtitle="Find the gap behind a limit" active={pathname === "/checkup"} />
             <MobileLink href="/topics" icon={<List size={19} aria-hidden="true" />} title="Topics" subtitle="Six topics, from arithmetic to quadratics" active={pathname.startsWith("/topics")} />

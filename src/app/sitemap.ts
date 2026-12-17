@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { topics } from "@/lib/courses";
+import { ALL_GRADIVO_LESSONS, GRADES } from "@/lib/gradivo";
 import { absoluteUrl } from "@/lib/site";
 
 /**
@@ -28,6 +29,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "weekly" as const,
       priority: 0.9,
+    })),
+    {
+      url: absoluteUrl("/gradivo"),
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    ...GRADES.map((grade) => ({
+      url: absoluteUrl(`/gradivo/${grade.grade}`),
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+    ...ALL_GRADIVO_LESSONS.map((entry) => ({
+      url: absoluteUrl(entry.href),
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
     })),
     {
       url: absoluteUrl("/learn"),

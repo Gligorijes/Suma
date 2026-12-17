@@ -1,8 +1,37 @@
 # Suma curriculum map & roadmap
 
-This document captures the long-range curriculum proposal for Suma and shows what is actually implemented today. The guiding rule: **the full map is a scope map, not a single linear course.** The app models learning as a graph of 53 skills with explicit prerequisites, and adds content along one vertical slice at a time.
+This document captures the long-range curriculum proposal for Suma and shows what is actually implemented today. The guiding rule: **the full map is a scope map, not a single linear course.** The app has two complementary layers: **Gradivo**, a complete written textbook for the Serbian elementary-school programme (grades 1–8), and the English game-like practice course, which models learning as a graph of 53 skills with explicit prerequisites and adds practice along one vertical slice at a time.
 
-## What is implemented now (v3)
+## Gradivo: full grades 1–8 curriculum (Serbian)
+
+`/gradivo` implements the entire Serbian elementary-school math programme as detailed written lessons in Serbian, organised by grade (1–8. razred), thematic unit and lesson. Source files live in [`src/lib/gradivo/`](../src/lib/gradivo/): `grade1.ts` … `grade8.ts`, shared types and helpers in `index.ts`, and structural/curriculum tests in `gradivo.test.ts`.
+
+**Scale:** 8 grades · 39 units · 88 lessons.
+
+| Grade | Units | Lessons | Coverage highlights |
+| --- | --- | --- | --- |
+| 1. razred | 4 | 10 | Position and relations, sets and ∈/∉/⊆, points/lines/shapes/solids, numbers to 10, 20 and 100, addition and subtraction, length, money, time. |
+| 2. razred | 4 | 10 | ± to 100 with regrouping, expressions, equations and inequalities, multiplication and division (tables, properties, ×/÷ by 0 and 1), order of operations, halves/quarters/tenths, line/ray/segment, perimeter, symmetry, mm/km, clock, kg/g, litre. |
+| 3. razred | 5 | 11 | Place value and rounding to 1000, Roman numerals, written ± and ×/÷ by one digit, division with remainder, harder equations/inequalities, fractions (numerator/denominator, comparison, part of a whole), angles, types of lines, triangles, circle and circumference, unit conversion. |
+| 4. razred | 5 | 10 | Multi-digit numbers, sets N and N₀, decimal number system, written operations with multi-digit numbers, properties/expressions/equations/inequalities, rectangle and square construction and perimeter, area and its units (m², ar, hectare, km²), cube and cuboid surface area, volume (m³, cm³, dm³), tables and bar charts. |
+| 5. razred | 5 | 12 | Sets (∪, ∩, ∖, Venn diagrams), powers, divisibility rules (2, 3, 4, 5, 9, 10, 25), primes and prime factorisation, GCD (NZD) and LCM (NZS), basic geometry and circle terms, angles (degrees/minutes/seconds, adjacent/vertical/corresponding, bisectors), expanding/simplifying/comparing fractions and decimals, all four operations with fractions and decimals, equations and inequalities in Q+. |
+| 6. razred | 5 | 11 | Integers Z (opposites, absolute value, comparison, all operations, equations/inequalities), triangle angle sums and side–angle relations, congruence (SUS, USU, SSS, SSU) and constructions, significant points (circumcenter, incenter, centroid, orthocenter), rational numbers Q, operations in Q, complex fractions and equations/inequalities, parallelograms/rectangle/rhombus/square, trapezoid and deltoid, area formulas for quadrilaterals and triangles. |
+| 7. razred | 6 | 12 | Square roots and real numbers R (irrationals, approximation), operations with roots (partial extraction, rationalising), Pythagoras and applications, distance between points, monomials and polynomials, special product formulas and factorisation (GCF, formulas, grouping), polygons (angle sums, diagonals, regular polygons), circle (circumference, arc, sector, annulus), coordinate system and direct proportionality, inverse proportionality, percentages and simple interest, mean/median/mode and probability. |
+| 8. razred | 5 | 12 | Similarity and Thales' theorem, right-triangle similarity and Euclid's theorems, linear equations (parameters, absolute values, word problems), linear inequalities and intervals, linear function (domain, graph, zero, sign, monotonicity), systems of linear equations (graphical, substitution, elimination, discussion, word problems), prism, pyramid, cylinder, cone and sphere (elements, nets/sections, surface area and volume). |
+
+Every lesson uses the same structure, rendered by `/gradivo/[grade]/[lesson]`:
+
+1. **Prosto objašnjenje** — kid-simple explanation with an everyday picture.
+2. **Čemu ovo služi?** — one-sentence purpose plus three concrete real-life uses.
+3. **Pojmovi i pravila** — 3–6 rule/definition cards with highlighted formula boxes.
+4. **Rešeni primeri** — at least two worked examples with numbered steps, a note per line, and the final answer.
+5. **Pazi!** — common mistakes.
+6. **Zapamti** — short recap.
+7. **Vežba u kursu** — links to matching English practice lessons where one exists.
+
+The data is validated by tests: required keywords for every grade (matching the official programme list), minimum structure per lesson, balanced `[[a/b]]` stacked-fraction markup, valid practice links, and grade-scoped previous/next navigation.
+
+## Practice course: what is implemented now (v3)
 
 **Six topics · 28 lessons · 280 question slots per full run · 53 skills · 102 templates**
 
