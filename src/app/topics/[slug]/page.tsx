@@ -73,7 +73,15 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
 
   const totalMinutes = topic.lessons.reduce((sum, lesson) => sum + lesson.minutes, 0);
   const lessonCountWord =
-    topic.lessons.length === 4 ? "Four" : topic.lessons.length === 6 ? "Six" : String(topic.lessons.length);
+    topic.lessons.length === 3
+      ? "Three"
+      : topic.lessons.length === 4
+        ? "Four"
+        : topic.lessons.length === 5
+          ? "Five"
+          : topic.lessons.length === 6
+            ? "Six"
+            : String(topic.lessons.length);
   const otherTopic = topics.find((item) => item.slug !== topic.slug);
 
   const structuredData = {

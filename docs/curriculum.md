@@ -1,24 +1,24 @@
 # Suma curriculum map & roadmap
 
-This document captures the long-range curriculum proposal for Suma and shows what is actually implemented today. The guiding rule: **the full map is a scope map, not a single linear course.** The app models learning as a graph of 28 skills with explicit prerequisites, and adds content along one vertical slice at a time.
+This document captures the long-range curriculum proposal for Suma and shows what is actually implemented today. The guiding rule: **the full map is a scope map, not a single linear course.** The app models learning as a graph of 53 skills with explicit prerequisites, and adds content along one vertical slice at a time.
 
-## What is implemented now (v2)
+## What is implemented now (v3)
 
-**Three topics · 16 lessons · 160 question slots per full run · 28 skills · 60 templates**
+**Six topics · 28 lessons · 280 question slots per full run · 53 skills · 102 templates**
 
 | Tier | Module | Implemented in Suma | Notes |
 | --- | --- | --- | --- |
 | 1 | 1. Whole numbers & operations | Arithmetic topic, lessons 1–6 | Mental strategies for +, −, ×, ÷; order of operations. Place value is exercised implicitly through splitting by tens and hundreds. |
 | 1 | 2. Fractions | Fractions topic, lessons 1–6 | Identify, equivalent, simplify, compare, add/subtract like denominators, fraction of an amount. Mixed numbers, complex fractions, and unlike denominators are not yet covered. |
-| 1 | 3. Decimals, percents & ratios | Not yet | Recommended next Tier 1 module. |
-| 2 | 4. Signed numbers & basic exponents | Not yet as its own module | Signed numbers appear inside factoring choices and integer rules; formal integer arithmetic, exponents, roots, and scientific notation are next. |
-| 2 | 5. Algebraic expressions & linear basics | Partial | Multiplying binomials, GCF, and factoring build directly on expression language; solving linear equations and inequalities are not yet covered. |
-| 3 | 6. Linear equations & graphing | Not yet | |
+| 1 | 3. Decimals, percents & ratios | **Core implemented** — Decimals & percents topic, lessons 1–4 | Add/subtract/multiply and compare decimals, convert between fractions/decimals/percents, simplify ratios, unit rates, proportions, percent of an amount, discounts, and percent change. |
+| 2 | 4. Signed numbers & basic exponents | **Core implemented** — Pre-Algebra lessons 1–2 | Integer arithmetic, absolute value and ordering, powers, product rule, negative exponents, perfect squares and cubes. Scientific notation is not yet covered. |
+| 2 | 5. Algebraic expressions & linear basics | **Core implemented** — Pre-Algebra lessons 3–4 | Evaluate expressions, combine like terms, distribute, solve one-step, two-step, and both-sides equations, and linear equation word problems. Inequalities and literal equations are not yet covered. |
+| 3 | 6. Linear equations & graphing | **Partial** — Pre-Algebra lesson 5 | Slope from two points, slope and y-intercept from y = mx + b, parallel and perpendicular slopes. Graphing, point-slope form, and writing equations from two points are next. |
 | 3 | 7. Systems of linear equations | Not yet | |
-| 3 | 8. Exponent rules & polynomials | Partial | Multiplying binomials and special products (difference of squares, radical conjugates). Exponent rules and general polynomial arithmetic are next. |
-| 3 | 9. Factoring | **Core implemented** | GCF, monic quadratics with all sign patterns, difference of squares, non-monic quadratics (`ax² + bx + c` via AC/grouping), and four-term grouping. |
-| 3 | 10. Quadratic equations & functions | Not yet | Factoring is ready to feed solving by factoring and the Zero Product Property. |
-| 3 | 11. Intro to radicals & rationals | **Core implemented** | Simplify square roots, simplify rational expressions (difference of squares and GCF), rationalize single-term denominators, multiply radical conjugates. |
+| 3 | 8. Exponent rules & polynomials | Partial | Multiplying binomials, special products (difference of squares, radical conjugates), plus the zero exponent and product rule for powers. General polynomial arithmetic and the quotient/power-of-a-power rules are next. |
+| 3 | 9. Factoring | **Core implemented** — Algebra bridge lessons 1–2 | GCF, monic quadratics with all sign patterns, difference of squares, non-monic quadratics (`ax² + bx + c` via AC/grouping), and four-term grouping. |
+| 3 | 10. Quadratic equations & functions | **Core implemented (equations)** — Quadratics topic, lessons 1–3 | Zero product property, solving x² = k, solving by factoring, completing the square, discriminant, and the quadratic formula. Graphing parabolas and modeling with quadratics are next. |
+| 3 | 11. Intro to radicals & rationals | **Core implemented** — Algebra bridge lesson 3 | Simplify square roots, simplify rational expressions (difference of squares and GCF), rationalize single-term denominators, multiply radical conjugates. |
 | 4 | 12. Foundations & deductive logic | Not yet | Optional branch after Algebra 1. |
 | 4 | 13. Triangles & polygons | Not yet | |
 | 4 | 14. Circles & 3D measurement | Not yet | |
@@ -39,45 +39,78 @@ This document captures the long-range curriculum proposal for Suma and shows wha
 | 8 | 29. Abstract algebra | Not yet | Optional proof track. |
 | 8 | 30. Complex analysis & topology | Not yet | Optional proof track. |
 
-## The 28 skills in the current graph
+## The 53 skills in the current graph
 
-The graph lives in [`src/lib/skills.ts`](../src/lib/skills.ts). Each lesson template points to exactly one skill, and every skill lists direct prerequisites.
+The graph lives in [`src/lib/skills.ts`](../src/lib/skills.ts). Each lesson template points to exactly one skill, and every skill lists direct prerequisites. Numbers in parentheses are the skill's `order` in the graph.
 
-### Arithmetic (9 skills)
-1. `arith.add.two-digit` — Add 2-digit numbers mentally
-2. `arith.add.three-digit` → needs 1
-3. `arith.sub.two-digit` → needs 1
-4. `arith.sub.three-digit` → needs 3
-5. `arith.mul.facts` → needs 1
-6. `arith.mul.tens` → needs 5
-7. `arith.divide.facts` → needs 5
-8. `arith.divide.multi-digit` → needs 7, 3
-9. `arith.order-of-operations` → needs 1, 3, 5
+### Whole numbers & operations — Module 1 (9 skills)
+1. `arith.add.two-digit` (1) — Add 2-digit numbers mentally
+2. `arith.add.three-digit` (2) → needs 1
+3. `arith.sub.two-digit` (3) → needs 1
+4. `arith.sub.three-digit` (4) → needs 3
+5. `arith.mul.facts` (5) → needs 1
+6. `arith.mul.tens` (6) → needs 5
+7. `arith.divide.facts` (7) → needs 5
+8. `arith.divide.multi-digit` (8) → needs 7, 3
+9. `arith.order-of-operations` (9) → needs 1, 3, 5
 
-### Fractions (6 skills)
-10. `frac.identify`
-11. `frac.equivalent` → needs 10, 5
-12. `frac.simplify` → needs 11, 7
-13. `frac.compare` → needs 11
-14. `frac.add-subtract` → needs 11, 1
-15. `frac.of-amount` → needs 10, 5, 7
+### Fractions — Module 2 (6 skills)
+10. `frac.identify` (10)
+11. `frac.equivalent` (11) → needs 10, 5
+12. `frac.simplify` (12) → needs 11, 7
+13. `frac.compare` (13) → needs 11
+14. `frac.add-subtract` (14) → needs 11, 1
+15. `frac.of-amount` (15) → needs 10, 5, 7
 
-### Algebra bridge: polynomials & factoring (7 skills)
-16. `alg.polynomial.multiply` → needs 5, 1
-17. `alg.special-products` → needs 16
-18. `alg.factor.gcf` → needs 5, 7
-19. `alg.factor.monic` → needs 18, 16
-20. `alg.factor.diff-squares` → needs 17, 18
-21. `alg.factor.nonmonic` → needs 19, 18
-22. `alg.factor.grouping` → needs 18
+### Decimals, ratios & percents — Module 3 (9 skills)
+16. `dec.operations.add-sub` (16) → needs 1, 3
+17. `dec.operations.multiply` (17) → needs 5, 1
+18. `dec.compare` (18) → needs 16
+19. `pre.convert.forms` (19) → needs 12, 11, 16
+20. `pre.ratios.simplify` (20) → needs 7, 5
+21. `pre.ratios.unit-rate` (21) → needs 20, 7
+22. `pre.proportions.solve` (22) → needs 21, 5
+23. `pre.percents.of-amount` (23) → needs 19, 5
+24. `pre.percents.change` (24) → needs 23, 3
 
-### Algebra bridge: rationals, radicals & limits (6 skills)
-23. `alg.rational.simplify` → needs 20, 18
-24. `alg.radical.simplify` → needs 5
-25. `alg.radical.rationalize` → needs 24, 11, 17
-26. `calc.limit.direct` → needs 9, 16
-27. `calc.limit.factor` → needs 20, 19, 23
-28. `calc.limit.rationalize` → needs 25, 17
+### Integers & exponents — Module 4 (4 skills)
+25. `pre.integers.operations` (25) → needs 1, 3
+26. `pre.integers.absolute-value` (26) → needs 25
+27. `pre.exponents.evaluate` (27) → needs 5
+28. `pre.exponents.negative` (28) → needs 27, 10
+
+### Expressions, equations & lines — Modules 5–6 (6 skills)
+29. `pre.expressions.evaluate` (29) → needs 25, 9
+30. `pre.expressions.simplify` (30) → needs 5, 1
+31. `pre.equations.one-two-step` (31) → needs 25, 30
+32. `pre.equations.both-sides` (32) → needs 31
+33. `pre.lines.slope` (33) → needs 25, 31
+34. `pre.lines.slope-intercept` (34) → needs 33, 12
+
+### Polynomials & factoring — Modules 8–9 (7 skills)
+35. `alg.polynomial.multiply` (35) → needs 5, 1
+36. `alg.special-products` (36) → needs 35
+37. `alg.factor.gcf` (37) → needs 5, 7
+38. `alg.factor.monic` (38) → needs 37, 35
+39. `alg.factor.diff-squares` (39) → needs 36, 37
+40. `alg.factor.nonmonic` (40) → needs 38, 37
+41. `alg.factor.grouping` (41) → needs 37
+
+### Rationals, radicals & limits — Modules 11 & 23.1 (6 skills)
+42. `alg.rational.simplify` (42) → needs 39, 37
+43. `alg.radical.simplify` (43) → needs 5
+44. `alg.radical.rationalize` (44) → needs 43, 11, 36
+45. `calc.limit.direct` (45) → needs 9, 35
+46. `calc.limit.factor` (46) → needs 39, 38, 42
+47. `calc.limit.rationalize` (47) → needs 44, 36
+
+### Quadratic equations — Module 10 (6 skills)
+48. `quad.zero-product` (48) → needs 38
+49. `quad.square-roots` (49) → needs 27, 26
+50. `quad.solve-factoring` (50) → needs 38, 40, 48
+51. `quad.complete-square` (51) → needs 36, 38, 49
+52. `quad.discriminant` (52) → needs 25, 27
+53. `quad.formula` (53) → needs 52, 51, 43
 
 ## How the adaptive check-up uses the graph
 
@@ -101,29 +134,38 @@ foundation probes (always): frac.add-subtract → arith.order-of-operations → 
 
 Every run asks 4–8 questions. Results keep only **root gaps**: if both `calc.limit.factor` and `alg.factor.diff-squares` are gaps, only the upstream `alg.factor.diff-squares` is recommended. Each root gap maps to a primary lesson that already exists in Suma.
 
-This is a deterministic diagnostic decision tree over a small graph, not a statistical model. That is deliberate for v2: every branch is testable, every explanation is authored, and it runs for free on any host.
+This is a deterministic diagnostic decision tree over a small graph, not a statistical model. That is deliberate: every branch is testable, every explanation is authored, and it runs for free on any host. The check-up still focuses on the limits gateway; now that Pre-Algebra and Quadratics exist, the next step is adding equation-solving and factoring branches to it.
+
+## Course unlocking
+
+New learners move through the six topics in order:
+
+```text
+Arithmetic (6) → Fractions (6) → Decimals & percents (4) → Pre-Algebra (5) → Algebra bridge (4) → Quadratics (3)
+```
+
+Inside a topic, each lesson unlocks when the previous lesson is complete. A topic unlocks when the previous topic is complete. Since v3, a topic a learner has already started stays unlocked even if a later release inserts new topics before it, so existing progress is never re-locked.
 
 ## Rules for expanding the graph
 
 1. **One skill = one 5–10 minute mastery unit.** A clear "I can…" statement, 3–6 question families, and repeated evidence across sessions. Split anything that needs more than 15 minutes or three distinct procedures; merge skills that always unlock and practise together.
 2. **Edges are direct and typed.** Use `requires` for true prerequisites; avoid edges to every transitive ancestor. Compute closure in code when diagnosing.
-3. **Every template tags one skill.** Wrong-answer distractors should eventually carry misconception tags too (e.g., "factored the number but not the variable", "flipped the sign"). v2 already encodes these patterns in distractor sets and explanations; structured misconception IDs are the next step.
+3. **Every template tags one skill.** Wrong-answer distractors should eventually carry misconception tags too (e.g., "factored the number but not the variable", "flipped the sign"). The templates already encode these patterns in distractor sets and explanations; structured misconception IDs are the next step.
 4. **Mastery is separate from completion.** A lesson can be completed while a skill is still developing. Current mastery score: +25 first-try correct, +12 for fixing a comeback, −20 for a miss; 75+ = Strong. Check-up answers add the same evidence and stamp a `strong`/`gap` verdict.
 5. **Dependencies guide remediation, not a 300-lock prison.** Suma still unlocks topics/lessons in a clear order for new learners, while the check-up, skill map, and recommendations send learners straight to the gap that matters.
 
 ## Recommended next vertical slices
 
-1. **Finish Tier 1:** decimals, percents, ratios, unit rates; unlike denominators and mixed numbers.
-2. **Signed numbers & exponent rules:** integer arithmetic, exponent laws, perfect squares/roots. Needed by nearly every later module.
-3. **Linear equations & graphing:** solve multi-step equations, slope, forms of a line, systems. Needed by functions, calculus, and matrices.
-4. **Complete quadratics:** solving by factoring, square roots, completing the square, quadratic formula. This unlocks a much richer Calculus-ready check-up.
-5. **Function literacy:** notation, domain/range, transformations, composition, inverses. Bridge to pre-calculus.
-6. **Trigonometry & more Calculus 1:** right-triangle trig, unit circle, identities, then derivatives and applications.
-7. **Optional branches:** Geometry after Algebra 1; Statistics & Probability after Algebra 2; proof-based courses (27–30) only when there is an audience and a richer answer engine.
+1. **Finish fractions (Tier 1):** unlike denominators, mixed numbers, and complex fractions.
+2. **Finish Pre-Algebra & graphing:** inequalities, literal equations, graphing lines, writing equations from points, and systems of linear equations.
+3. **Finish quadratics:** graphing parabolas, vertex form, and quadratic applications; then expand the adaptive check-up with equation-solving and factoring branches.
+4. **Function literacy:** notation, domain/range, transformations, composition, inverses. Bridge to pre-calculus.
+5. **Trigonometry & more Calculus 1:** right-triangle trig, unit circle, identities, then derivatives and applications.
+6. **Optional branches:** Geometry after Algebra 1; Statistics & Probability after Algebra 2; proof-based courses (27–30) only when there is an audience and a richer answer engine.
 
 ### Content-engine gaps to solve before later tiers
 
-- **Algebraic input equivalence:** evaluating typed expressions like `(x+3)(x+4)` or `x²+7x+12` needs a symbolic equivalence checker, not string matching. v2 uses multiple choice for expression answers; numeric/fraction inputs cover limits and foundations.
+- **Algebraic input equivalence:** evaluating typed expressions like `(x+3)(x+4)` or `x²+7x+12` needs a symbolic equivalence checker, not string matching. Expressions, roots sets, and slopes are still multiple choice; numeric, fraction, decimal, and signed-integer inputs cover the rest.
 - **Graphs and geometry diagrams:** interactive coordinate input, shaded regions, and diagram-based questions need new renderers and answer types.
 - **Proof and multi-step work:** modules 12.4 and 27–30 need step ordering, rubric review, or human/AI feedback; 10-question auto-graded drills are not enough on their own.
 - **Partial credit and longer sessions:** calculus and proof skills benefit from multi-part problems rather than rapid-fire single answers.

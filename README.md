@@ -2,7 +2,7 @@
 
 **Short, game-like math lessons that are free forever.** No ads, no paywall, no hearts or energy limits, and no account required.
 
-Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 2 adds a **28-skill knowledge graph**, a **skill map**, an **Algebra bridge** topic that runs from polynomials to first limits, and an **adaptive check-up** that traces a missed limit back to the algebra underneath it.
+Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 3 covers a full path from arithmetic to quadratic equations — six topics, 28 lessons, **102 question templates**, and a **53-skill knowledge graph** — plus a **skill map** and an **adaptive check-up** that traces a missed limit back to the algebra underneath it.
 
 - **Live repo:** [github.com/Gligorijes/Suma](https://github.com/Gligorijes/Suma)
 - **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Drizzle ORM
@@ -13,12 +13,15 @@ Suma is a full-stack Next.js app for learning math through 10-question lessons. 
 ## What's included
 
 ### Learning experience
-- **Three topics, 16 lessons, unlocked in order:**
+- **Six topics, 28 lessons, unlocked in order:**
   1. **Arithmetic** (6 lessons) — addition, subtraction, multiplication, division, order of operations, checkpoint.
   2. **Fractions** (6 lessons) — fraction basics, equivalent fractions, comparing, adding/subtracting like denominators, fraction of an amount, checkpoint.
-  3. **Algebra bridge** (4 lessons) — polynomials & first factors, harder factoring, rational expressions & radicals, and **Limits: the payoff**.
-- **10 questions per lesson**, mixing multiple choice and typed answers. Replaying a lesson generates new numbers.
-- **Question engine** in [`src/lib/engine`](src/lib/engine): **60 question templates** generate fresh numbers, compute the answer in code, build plausible distractors, and write a short explanation. Every template is tagged with the skill it assesses.
+  3. **Decimals & percents** (4 lessons) — decimal operations & comparing, converting between fractions/decimals/percents, ratios/rates/proportions, and percents in real life (percent of an amount, discounts, percent change).
+  4. **Pre-Algebra** (5 lessons) — integers & the number line, exponents & roots, expressions & like terms, solving linear equations, slope & straight lines.
+  5. **Algebra bridge** (4 lessons) — polynomials & first factors, harder factoring, rational expressions & radicals, and **Limits: the payoff**.
+  6. **Quadratics** (3 lessons) — zero product property & square roots, completing the square, and the discriminant & quadratic formula.
+- **10 questions per lesson**, mixing multiple choice and typed answers (integers, signed integers, fractions, and decimals). Replaying a lesson generates new numbers.
+- **Question engine** in [`src/lib/engine`](src/lib/engine): **102 question templates** generate fresh numbers, compute the answer in code, build plausible distractors, and write a short explanation. Every template is tagged with the skill it assesses.
 - **Instant feedback** after every answer, with a short explanation and the correct answer when you miss one.
 - **Comeback queue**: a missed question reappears three questions later. Keep missing it and it keeps coming back, so every question is eventually answered correctly before the lesson ends.
 - **XP and daily streak**, with no limits that block learning:
@@ -31,9 +34,9 @@ Suma is a full-stack Next.js app for learning math through 10-question lessons. 
 
 ### Knowledge graph, skill map, and adaptive check-up
 
-This is the core addition in v2. Instead of tracking only broad course names, Suma tracks **28 granular skills** and the prerequisites between them ([`src/lib/skills.ts`](src/lib/skills.ts), [`docs/curriculum.md`](docs/curriculum.md)).
+This is the core addition in v2, expanded in v3. Instead of tracking only broad course names, Suma tracks **53 granular skills** and the prerequisites between them ([`src/lib/skills.ts`](src/lib/skills.ts), [`docs/curriculum.md`](docs/curriculum.md)).
 
-- **Skill map** at `/skills`: every skill shows its mastery level (Strong / Developing / Needs work / Not checked), direct prerequisite chips that link to the prerequisite card, a mastery bar, primary lesson link, and latest check-up verdict. Skills are grouped by curriculum module.
+- **Skill map** at `/skills`: every skill shows its mastery level (Strong / Developing / Needs work / Not checked), direct prerequisite chips that link to the prerequisite card, a mastery bar, primary lesson link, and latest check-up verdict. Skills are grouped into eight curriculum groups, from whole numbers to quadratic equations.
 - **Mastery evidence** comes from real answers. Each lesson answer adds +25 for a first-try success, +12 for fixing a comeback, or −20 for a miss (floor 0, ceiling 100). Three first-try successes take a skill to Strong (75+). Check-up probes use the same scale and also record a `strong` / `gap` verdict per skill.
 - **Course map integration**: each lesson card shows the skill dots it practises, the strong-skill count, and a check-up callout.
 - **Adaptive limits check-up** at `/checkup`:
@@ -48,7 +51,7 @@ This is the core addition in v2. Instead of tracking only broad course names, Su
 
 ### Progress and optional sync
 - **No login needed.** XP, streak, completed lessons, best scores, and skill evidence are saved in `localStorage` under `suma.progress.v1`.
-- **Backward compatible:** progress saved by v1 (without `skills`) is sanitized on load and gains an empty skills map automatically.
+- **Backward compatible:** progress saved by v1 (without `skills`) is sanitized on load and gains an empty skills map automatically. Topics a learner has already started stay unlocked when a new release inserts topics earlier in the course, so legacy progress is never re-locked.
 - **Optional account** with just a **username and password**:
   - No email, real name, phone number, birth date, or third-party auth.
   - Passwords hashed with salted scrypt; never stored or logged in plain text.
@@ -60,7 +63,7 @@ This is the core addition in v2. Instead of tracking only broad course names, Su
 - **Graceful without a database.** If `DATABASE_URL` is not configured, the entire learning experience still works; the account page explains that sync is not switched on.
 
 ### Public pages and discoverability
-- Server-rendered/prerendered public pages: `/topics`, `/topics/arithmetic`, `/topics/fractions`, `/topics/algebra`, `/skills`, `/checkup`, plus home and `/learn`.
+- Server-rendered/prerendered public pages: `/topics`, `/topics/arithmetic`, `/topics/fractions`, `/topics/decimals-percents`, `/topics/pre-algebra`, `/topics/algebra`, `/topics/quadratics`, `/skills`, `/checkup`, plus home and `/learn`.
 - Per-page titles, descriptions, canonical URLs, Open Graph and Twitter metadata, and a generated 1200×630 OG image.
 - Topic pages include structured data (`Course`, `BreadcrumbList`, `FAQPage`), objectives, lesson plan, a worked sample question, FAQs, and internal links.
 - `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, and an SVG favicon.
@@ -68,7 +71,7 @@ This is the core addition in v2. Instead of tracking only broad course names, Su
 - Public content is prerendered so crawlers receive complete HTML without running JavaScript.
 
 ### Design
-- Original visual language: warm graph-paper backgrounds, cobalt/coral/sun palette with mint for the Algebra bridge, chunky display type (Bricolage Grotesque), DM Sans body text, JetBrains Mono labels, offset hard shadows, tape and ticket details.
+- Original visual language: warm graph-paper backgrounds, cobalt/coral/sun palette with mint, lilac, and pink accents for the later topics, chunky display type (Bricolage Grotesque), DM Sans body text, JetBrains Mono labels, offset hard shadows, tape and ticket details.
 - No Duolingo assets, mascots, layouts, or colors were copied.
 - Mobile-first: single-column options on phones, thumb-friendly controls, collapsible mobile menu, safe-area padding, reduced-motion support, and no horizontal overflow down to 320px.
 
@@ -130,7 +133,7 @@ You can also skip the database entirely: leave `DATABASE_URL` empty and Suma run
 | `npm run db:generate` | Generate a new SQL migration from the Drizzle schema. |
 | `npm run db:migrate` | Apply migrations in `drizzle/` to `DATABASE_URL`. |
 
-No schema migration was needed for v2: skill evidence lives inside the existing `users.progress` JSONB document and is validated strictly by the API.
+No schema migration was needed for v2 or v3: skill evidence lives inside the existing `users.progress` JSONB document and is validated strictly by the API.
 
 ---
 
@@ -210,15 +213,15 @@ src/
     math-text.tsx, fraction-bar.tsx, logo.tsx
   lib/
     courses.ts                   Topics & lessons (single source of truth)
-    skills.ts                    28-skill graph + prerequisite helpers
+    skills.ts                    53-skill graph + prerequisite helpers
     checkup.ts                   Adaptive decision tree + root-gap summary
     progress.ts                  Progress, streak, skill evidence, merge, sanitize
     engine/
       types.ts, rng.ts           Question types + seedable PRNG
       fractions.ts               Rational arithmetic, parsing, comparison
-      templates.ts               60 question templates tagged with skills
+      templates.ts               102 question templates tagged with skills
       generator.ts               Blueprint expansion, de-duplication, validation
-      check-answer.ts            Integer/fraction/choice answer checking
+      check-answer.ts            Integer/signed/decimal/fraction/choice checking
       session.ts                 Lesson queue, comeback scheduling, XP rules
     db/{schema.ts,index.ts,migrate.ts}
     auth/{password.ts,session.ts,rate-limit.ts}
@@ -237,12 +240,12 @@ drizzle/                         SQL migrations (checked in)
 2. On lesson start, [`generateLessonQuestions`](src/lib/engine/generator.ts) expands and shuffles those slots and seeds an `Rng` (mulberry32) from `crypto.getRandomValues`.
 3. Each template in [`src/lib/engine/templates.ts`](src/lib/engine/templates.ts) generates random numbers (or polynomial coefficients), computes the correct answer in code, builds plausible distractors, and writes a short explanation. Every template is registered with the skill it assesses; the generator copies that `skillId` onto every question it produces.
 4. A validator checks every question (options are unique and contain the answer, input formats are valid). Duplicate prompts are re-rolled.
-5. [`checkAnswer`](src/lib/engine/check-answer.ts) accepts equivalent fractions except on questions that explicitly ask for simplest form.
+5. [`checkAnswer`](src/lib/engine/check-answer.ts) accepts equivalent fractions except on questions that explicitly ask for simplest form, checks decimals by numeric value (`9.1` = `9.10`), and accepts negative typed integers on templates that allow them.
 6. [`session.ts`](src/lib/engine/session.ts) is a pure state machine:
    - First-try correct: +10 XP and +25 skill mastery.
    - Miss: 0 XP, −20 skill mastery, the question is re-queued three questions later, and the lesson cannot finish until it is answered correctly.
    - Comeback correct: +4 XP and +12 skill mastery.
-7. Unit tests in [`src/lib/engine/engine.test.ts`](src/lib/engine/engine.test.ts) generate every lesson across 60 seeds (960 lessons / 9,600 questions) and verify answers and distractors against independent parsers/evaluators for every template (including polynomial expansion, radical values, and limit evaluation).
+7. Unit tests in [`src/lib/engine/engine.test.ts`](src/lib/engine/engine.test.ts) generate every lesson across 60 seeds (1,680 lessons / 16,800 questions) and verify answers and distractors against independent parsers/evaluators for every template (including decimal arithmetic, equation solving, polynomial expansion, roots, radical values, and limit evaluation).
 
 ### Lesson rules at a glance
 
@@ -254,7 +257,7 @@ drizzle/                         SQL migrations (checked in)
 | Miss | 0 XP, −20 skill mastery |
 | Comeback delay | 3 other questions later |
 | Multiple-choice options | 4 (2 for larger/smaller or yes/no, 3 for `< > =`) |
-| Unlock rule | Previous lesson complete; Arithmetic → Fractions → Algebra bridge |
+| Unlock rule | Previous lesson complete; Arithmetic → Fractions → Decimals & percents → Pre-Algebra → Algebra bridge → Quadratics |
 | Daily streak | Any lesson or check-up answer counts; local calendar day; resets after a missed day |
 | Skill becomes Strong | Mastery ≥ 75 (e.g. three first-try correct answers from zero) |
 
@@ -277,20 +280,20 @@ npm run check
 npm run build
 ```
 
-The suite has **3 test files / 40 tests**:
-- **Engine (12 tests):** fraction utilities; template/skill registration; graph validity (no cycles, every prerequisite exists, every skill is practised in its primary lesson); 60-seed generation of all 16 lessons with independent answer oracles for all 60 templates including algebra factoring, rational/radical expressions, and limits; answer checking; lesson session flow (XP, comeback delay, repeated misses, missed final question, ignored duplicate submissions).
-- **Progress (16 tests):** local-day date math across month/year/leap-year boundaries; streak creation, continuation, idempotence, and reset; completion records; sequential unlocking across all three topics; sanitizing malformed progress and skill evidence; merging lessons and skills without double-counting; mastery scoring and check-up evidence.
+The suite has **3 test files / 43 tests**:
+- **Engine (14 tests):** fraction utilities; template/skill registration; graph validity (53 skills, no cycles, every prerequisite exists, every skill is practised in its primary lesson); 60-seed generation of all 28 lessons with independent answer oracles for all 102 templates including decimal arithmetic, integer operations, linear equations, slopes, factoring, quadratics, rational/radical expressions, and limits; answer checking (including decimal and signed-integer input); input sanitizing; lesson session flow (XP, comeback delay, repeated misses, missed final question, ignored duplicate submissions).
+- **Progress (17 tests):** local-day date math across month/year/leap-year boundaries; streak creation, continuation, idempotence, and reset; completion records; sequential unlocking across all six topics; keeping legacy started topics unlocked after new topics are inserted; sanitizing malformed progress and skill evidence; merging lessons and skills without double-counting; mastery scoring and check-up evidence.
 - **Check-up (12 tests):** step/template/skill alignment; all adaptive paths across seeds; factoring vs rational-expression vs conjugate vs radical gap attribution; root-gap pruning; locked recommendation metadata; question limits (4–8); ignored invalid transitions.
 
 ---
 
 ## Design decisions and honest trade-offs
 
-- **A vertical slice, not 30 half-built courses.** The full curriculum proposal covers 30 modules. Building that breadth thinly would be worse than building one trustworthy path from arithmetic to the first limits. v2 implements the graph, the diagnostic loop, and 28 skills across Arithmetic, Fractions, Algebra bridge, and a Calculus 1 limits preview. [`docs/curriculum.md`](docs/curriculum.md) keeps the complete 30-module map with status labels and recommended next slices.
-- **Strict topic unlocking** is preserved from v1: Arithmetic → Fractions → Algebra bridge. The check-up can find an Algebra-bridge gap in a brand-new learner; in that case it shows the root gap, explains that the lesson unlocks after Fractions, and sends the learner to their next unlocked step. This is honest, though a future "place-out challenge" could let returning learners unlock a topic early.
+- **A vertical slice, not 30 half-built courses.** The full curriculum proposal covers 30 modules. Building that breadth thinly would be worse than building one trustworthy path from arithmetic through quadratics and the first limits. v3 implements 53 skills across Arithmetic, Fractions, Decimals & percents (Module 3), Pre-Algebra (Modules 4–6), Algebra bridge (Modules 8–9, 11, and a Calculus 1 limits preview), and Quadratics (Module 10). [`docs/curriculum.md`](docs/curriculum.md) keeps the complete 30-module map with status labels and recommended next slices.
+- **Strict topic unlocking** runs through all six topics: Arithmetic → Fractions → Decimals & percents → Pre-Algebra → Algebra bridge → Quadratics. The check-up can find an Algebra-bridge gap in a brand-new learner; in that case it shows the root gap, explains which topic unlocks the lesson, and sends the learner to their next unlocked step. A topic that is already started stays open when new topics are inserted before it in a later release. This is honest, though a future "place-out challenge" could let returning learners unlock a topic early.
 - **The check-up is a deterministic decision tree, not a psychometric model.** It is transparent, testable, and free to run. A Bayesian knowledge-tracing model over the same evidence is the natural upgrade later.
 - **Mastery scores are a simple heuristic** (+25 / +12 / −20), not a formal measurement model. They are deliberately stored per skill so a more sophisticated model can replace the formula without changing the data shape.
-- **Expression answers are multiple choice for now.** The current engine accepts integers, fractions, and choices. Typed polynomial equivalence (e.g., accepting both `(x+3)(x+4)` and `x²+7x+12`) needs a symbolic checker; numeric/fraction inputs already cover limits and foundation skills. This is the next engine investment before expanding into quadratics/trig.
+- **Expression and root-set answers are multiple choice for now.** The current engine accepts integers, signed integers, fractions, decimals, and choices. Typed polynomial equivalence (e.g., accepting both `(x+3)(x+4)` and `x²+7x+12`) and flexible root-set entry need a symbolic checker; numeric inputs already cover limits, equations with one numeric answer, and foundation skills. This is the next engine investment before expanding into graphing, systems, and trig.
 - **No email is a feature and a limitation.** Minimal data is preserved, at the cost of password recovery. Don't add email unless recovery becomes essential.
 - **Merge semantics.** Sync is snapshot-based. XP and skill mastery take the maximum, completions are unioned, and check-up verdicts come from the latest check-up. Two offline devices earning different XP keep the higher total rather than the sum; an event log would be the upgrade for exact multi-device accounting.
 - **Rate limiting is best-effort in memory.** Add a platform WAF or shared store if auth traffic grows.

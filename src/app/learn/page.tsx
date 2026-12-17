@@ -3,14 +3,14 @@ import Link from "next/link";
 import { CourseMap } from "@/components/course-map";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
-const LEARN_TITLE = "Course map — Arithmetic, Fractions, Algebra bridge";
+const LEARN_TITLE = "Course map — 28 lessons from Arithmetic to Quadratics";
 const LEARN_DESCRIPTION =
-  "Sixteen short math lessons across Arithmetic, Fractions, and the Algebra bridge to limits, unlocked in order. Free, game-like, and saved in your browser.";
+  "Twenty-eight short math lessons across six topics—Arithmetic, Fractions, Decimals & percents, Pre-Algebra, Algebra bridge, and Quadratics—unlocked in order. Free, game-like, and saved in your browser.";
 
 export const metadata: Metadata = {
   title: LEARN_TITLE,
   description:
-    "Your Suma course map. Sixteen short math lessons across Arithmetic, Fractions, and the Algebra bridge to limits, unlocked in order. Ten questions per lesson, instant explanations, XP, and a daily streak—free and no account needed.",
+    "Your Suma course map. Twenty-eight short math lessons across six topics, from arithmetic and fractions through pre-algebra, factoring, quadratics, and first limits. Ten questions per lesson, instant explanations, XP, a skill map, and an adaptive check-up—free and no account needed.",
   alternates: { canonical: "/learn" },
   openGraph: {
     type: "website",
@@ -51,14 +51,14 @@ export default function LearnPage() {
             Your course map
           </p>
           <h1 className="mt-4 font-display text-[2.9rem] font-extrabold leading-[0.92] tracking-[-0.055em] text-ink sm:text-6xl">
-            Three topics.
+            Six topics.
             <br />
-            Sixteen small wins.
+            Twenty-eight small wins.
           </h1>
           <p className="mt-5 text-[1.08rem] leading-relaxed text-ink-soft">
             Start at the top and follow the trail. Finish a lesson to unlock the next one, and
-            finish each topic to open the next—from Arithmetic through Fractions to the Algebra
-            bridge and your first limits.
+            finish each topic to open the next—from arithmetic and fractions all the way through
+            pre-algebra, factoring, quadratics, and your first limits.
           </p>
         </div>
 

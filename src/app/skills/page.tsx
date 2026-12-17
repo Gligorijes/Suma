@@ -5,7 +5,7 @@ import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 const TITLE = "Skill map — See what you know and what it unlocks";
 const DESCRIPTION =
-  "Every Suma lesson is built from granular skills with explicit prerequisites. Track mastery from mental addition to factoring, rational expressions, and your first limits.";
+  "Every Suma lesson is built from granular skills with explicit prerequisites. Track mastery across 53 skills, from mental addition and decimals to factoring, quadratics, and your first limits.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -53,7 +53,7 @@ export default function SkillsPage() {
             See what you know—and what it unlocks.
           </h1>
           <p className="mt-5 text-[1.08rem] leading-relaxed text-ink-soft sm:text-[1.14rem]">
-            Courses are the route. Skills are the stepping stones. Each of the 28 skills below
+            Courses are the route. Skills are the stepping stones. Each of the 53 skills below
             lists its direct prerequisites, shows your mastery from real answers, and links to the
             lesson that strengthens it. Miss something downstream and the graph tells you which
             stone to reset first.

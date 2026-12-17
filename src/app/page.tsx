@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 };
 
 const stats = [
-  { value: "16", label: "short lessons" },
-  { value: "28", label: "skills in the graph" },
+  { value: "28", label: "short lessons" },
+  { value: "53", label: "skills in the graph" },
   { value: "∞", label: "retries, no lives" },
   { value: "0", label: "ads, paywalls, limits" },
 ];
@@ -114,9 +114,10 @@ export default function HomePage() {
               with it.
             </h1>
             <p className="mt-7 max-w-xl text-[1.08rem] leading-relaxed text-ink-soft sm:text-[1.17rem]">
-              Short, game-like lessons in arithmetic, fractions, and the algebra that unlocks
-              limits. Ten questions at a time, explained simply—and whenever you slip up, that
-              question comes back until it sticks.
+              Short, game-like lessons that take you from arithmetic and fractions through
+              decimals, pre-algebra, factoring, quadratics, and your first limits. Ten questions
+              at a time, explained simply—and whenever you slip up, that question comes back
+              until it sticks.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -304,11 +305,11 @@ export default function HomePage() {
               <h2 className="mt-4 font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-5xl">
                 Start with numbers.
                 <br />
-                Get to limits.
+                Reach quadratics and limits.
               </h2>
               <p className="mt-5 text-lg leading-relaxed text-ink-soft">
-                Three focused topics, sixteen lessons total. Arithmetic, then fractions, then the
-                algebra bridge that leads to your first calculus limits. Topics and lessons unlock
+                Six focused topics, 28 lessons total: Arithmetic, Fractions, Decimals &amp;
+                percents, Pre-Algebra, Algebra bridge, and Quadratics. Topics and lessons unlock
                 in order, so each step builds on the one before it.
               </p>
             </div>
@@ -330,9 +331,10 @@ export default function HomePage() {
           <p className="mt-7 flex max-w-3xl items-start gap-2.5 text-sm leading-relaxed text-ink-soft">
             <Sparkles size={16} className="mt-0.5 shrink-0 text-coral" aria-hidden="true" />
             <span>
-              Fractions unlocks once you finish Arithmetic, and Algebra bridge unlocks once you
-              finish Fractions. Inside each topic, the next lesson opens as soon as you complete
-              the one before it. Completed lessons are always yours to replay.
+              Each topic unlocks when you finish the one before it: Arithmetic → Fractions →
+              Decimals &amp; percents → Pre-Algebra → Algebra bridge → Quadratics. Inside each
+              topic, the next lesson opens as soon as you complete the previous one. Completed
+              lessons are always yours to replay.
             </span>
           </p>
         </div>

@@ -6,14 +6,14 @@ import { TopicCard } from "@/components/topic-card";
 import { topics } from "@/lib/courses";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
-const TOPICS_TITLE = "Math topics — Arithmetic, Fractions, Algebra bridge";
+const TOPICS_TITLE = "Math topics — Arithmetic, Fractions, Pre-Algebra, Quadratics";
 const TOPICS_DESCRIPTION =
-  "Free, game-like practice in arithmetic, fractions, and the algebra bridge to limits. Short lessons, ten questions each, and instant explanations.";
+  "Free, game-like practice across six math topics: arithmetic, fractions, decimals & percents, pre-algebra, algebra bridge, and quadratics. Short lessons, ten questions each, and instant explanations.";
 
 export const metadata: Metadata = {
   title: TOPICS_TITLE,
   description:
-    "Browse every Suma math topic. Start with basic arithmetic, move on to fractions, then cross the Algebra bridge from factoring to your first limits. Each lesson has ten freshly generated questions and plain-English explanations. Free, with no account required.",
+    "Browse every Suma math topic. Start with basic arithmetic, move through fractions, decimals & percents, pre-algebra, the Algebra bridge to factoring and first limits, and finish with quadratic equations. Each lesson has ten freshly generated questions and plain-English explanations. Free, with no account required.",
   alternates: { canonical: "/topics" },
   openGraph: {
     type: "website",
@@ -53,14 +53,15 @@ export default function TopicsPage() {
                 The course library
               </p>
               <h1 className="mt-4 font-display text-[2.9rem] font-extrabold leading-[0.93] tracking-[-0.052em] text-ink sm:text-6xl">
-                Three topics.
+                Six topics.
                 <br />
-                From numbers to limits.
+                From numbers to quadratics.
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
                 Every Suma topic is a short, focused course with ten questions per lesson and an
-                explanation for every answer. Start at the top and work down—Arithmetic opens
-                Fractions, and Fractions opens the Algebra bridge to limits.
+                explanation for every answer. Start at the top and work down—six topics and 28
+                lessons take you from place value to factoring, quadratic equations, and your first
+                limits.
               </p>
             </div>
 
@@ -68,12 +69,12 @@ export default function TopicsPage() {
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
                 How unlocking works
               </p>
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-2.5">
                 {topics.map((topic, index) => (
                   <div key={topic.id} className="flex items-center gap-3">
                     <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink font-mono text-xs font-bold ${
-                        index === 0 ? "bg-sun" : index === 1 ? "bg-coral-soft" : "bg-mint-soft"
+                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-ink font-mono text-[11px] font-bold ${
+                        ["bg-sun", "bg-coral-soft", "bg-sun", "bg-lilac", "bg-mint-soft", "bg-[#FCE0EC]"][index] ?? "bg-paper"
                       }`}
                     >
                       {topic.number}
@@ -81,11 +82,7 @@ export default function TopicsPage() {
                     <div className="min-w-0">
                       <p className="font-display text-sm font-bold leading-tight">{topic.title}</p>
                       <p className="text-[11px] text-ink-soft">
-                        {index === 0
-                          ? "Open from the start"
-                          : index === 1
-                            ? "After Arithmetic"
-                            : "After Fractions"}
+                        {index === 0 ? "Open from the start" : `After ${topics[index - 1].title}`}
                       </p>
                     </div>
                     {index === 0 ? (
@@ -122,10 +119,10 @@ export default function TopicsPage() {
               Each topic makes the next one click.
             </h2>
             <p className="mt-4 text-[1.02rem] leading-relaxed text-ink-soft">
-              Finding 3/4 of 20 or simplifying 6/8 asks you to multiply and divide without
-              breaking a sweat, so Arithmetic comes first. Factoring x² − 9 and simplifying
-              (x² − 9)/(x − 3) assume that same fluency with fractions and basic algebra, so
-              Algebra bridge comes after Fractions. Every topic ends with a checkpoint and unlocks
+              Finding 3/4 of 20 asks you to multiply and divide, so Arithmetic comes first.
+              Decimals and percents extend those same ideas; signed numbers, exponents, and
+              equations in Pre-Algebra are the tools behind factoring; and Algebra bridge leads
+              directly into quadratic equations. Every topic ends with a checkpoint and unlocks
               the next.
             </p>
             <div className="mt-7">
@@ -150,7 +147,7 @@ export default function TopicsPage() {
               {
                 step: "Step 3",
                 title: "Finish a topic, open the next",
-                body: "Six arithmetic lessons open Fractions; six fraction lessons open Algebra bridge—factoring, rational expressions, radicals, and your first limits.",
+                body: "Arithmetic → Fractions → Decimals & percents → Pre-Algebra → Algebra bridge → Quadratics. Each completed topic unlocks the next one, ending with quadratic equations.",
                 tone: "bg-coral-soft",
               },
               {

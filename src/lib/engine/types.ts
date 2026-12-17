@@ -1,6 +1,6 @@
 export type QuestionFormat = "choice" | "input";
 
-export type AnswerKind = "choice" | "integer" | "fraction";
+export type AnswerKind = "choice" | "integer" | "fraction" | "decimal";
 
 export interface FractionVisual {
   kind: "bar";
@@ -23,7 +23,7 @@ export interface Question {
   options?: string[];
   explanation: string;
   visual?: FractionVisual;
-  inputMode?: "numeric" | "text";
+  inputMode?: "numeric" | "text" | "decimal";
   placeholder?: string;
   /** When true, equivalent-but-unsimplified fractions are not accepted. */
   requireSimplified?: boolean;

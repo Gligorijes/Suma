@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL_LESSONS, getLessonById, topics } from "@/lib/courses";
 import { SKILLS, SKILL_IDS, SKILL_MAP, getPrerequisiteClosure } from "@/lib/skills";
-import { checkAnswer } from "./check-answer";
+import { checkAnswer, hasAnswerInput, sanitizeTypedAnswer } from "./check-answer";
 import {
   gcd,
   lcm,
@@ -115,6 +115,51 @@ function expandXYFactored(text: string): [number, number, number, number] {
   const cY = parseXYFactor(parts[yIndex], "y");
   // (x + cX)(y + cY) = xy + cY·x + cX·y + cX·cY
   return [1, cY, cX, cX * cY];
+}
+
+function parseSignedNumberText(text: string): number {
+  return Number(normalizeMath(text));
+}
+
+function parseSlopeValue(text: string): number | null {
+  if (text === "undefined") return null;
+  const parsed = parseFraction(normalizeMath(text));
+  return parsed ? parsed.n / parsed.d : null;
+}
+
+function parseRootSet(text: string): number[] {
+  const m = normalizeMath(text).match(/^x=(-?\d+)orx=(-?\d+)$/);
+  if (!m) throw new Error(`Cannot parse root set: ${text}`);
+  return [Number(m[1]), Number(m[2])].sort((a, b) => a - b);
+}
+
+function integerRootsOf(a: number, b: number, c: number): number[] {
+  const roots: number[] = [];
+  for (let r = -30; r <= 30; r++) {
+    if (a * r * r + b * r + c === 0 && !roots.includes(r)) roots.push(r);
+  }
+  return roots.sort((x, y) => x - y);
+}
+
+function parseCompletedSquare(text: string): [number, number, number] | null {
+  const m = normalizeMath(text).match(/^\(x([+-])(\d+)\)²$/);
+  if (!m) return null;
+  const h = (m[1] === "-" ? -1 : 1) * Number(m[2]);
+  return [1, 2 * h, h * h];
+}
+
+function parseLinearExpr(text: string): [number, number] | null {
+  const m = normalizeMath(text).match(/^(\d*)x(?:\+(\d+))?$/);
+  if (!m) return null;
+  return [m[1] === "" ? 1 : Number(m[1]), m[2] ? Number(m[2]) : 0];
+}
+
+const SUPERSCRIPT_VALUE: Record<string, number> = { "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6 };
+
+function parsePercent(text: string): number {
+  const m = text.match(/^(-?\d+(?:\.\d+)?)%$/);
+  if (!m) throw new Error(`Cannot parse percent: ${text}`);
+  return Number(m[1]);
 }
 
 /** Independent oracle for generated prompts. Returns nothing; throws if wrong. */
@@ -454,6 +499,414 @@ function verifyQuestion(q: Question): void {
     const c = Number(m[2]);
     expect(Number(m[1])).toBe(c * c);
     expectValue(q, { n: 1, d: 2 * c });
+  } else if (t === "decimalAdd" || t === "decimalSubtract" || t === "decimalMultiply") {
+    m = p.match(/^What is (-?\d+(?:\.\d+)?) ([+−×]) (-?\d+(?:\.\d+)?)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = Number(m[1]);
+    const b = Number(m[3]);
+    const expected = m[2] === "+" ? a + b : m[2] === "−" ? a - b : a * b;
+    expect(Number(q.answer)).toBeCloseTo(expected, 9);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBeCloseTo(expected, 9);
+    }
+  } else if (t === "compareDecimals") {
+    m = p.match(/^Which symbol makes this true\? (-?\d+(?:\.\d+)?) \? (-?\d+(?:\.\d+)?)$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const left = Number(m[1]);
+    const right = Number(m[2]);
+    expect(q.answer).toBe(left < right ? "<" : left > right ? ">" : "=");
+  } else if (t === "fractionToDecimal") {
+    m = p.match(/^Write (\d+)\/(\d+) as a decimal\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected = Number(m[1]) / Number(m[2]);
+    expect(Number(q.answer)).toBeCloseTo(expected, 9);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBeCloseTo(expected, 9);
+    }
+  } else if (t === "decimalToPercent") {
+    m = p.match(/^Which percent is equal to (-?\d+(?:\.\d+)?)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected = Number(m[1]) * 100;
+    expect(parsePercent(q.answer)).toBeCloseTo(expected, 8);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(parsePercent(option)).not.toBeCloseTo(expected, 8);
+    }
+  } else if (t === "percentToFraction") {
+    m = p.match(/^Write (\d+)% as a fraction in simplest form\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    expectValue(q, { n: Number(m[1]), d: 100 });
+    if (q.format === "input") expect(q.requireSimplified).toBe(true);
+  } else if (t === "fractionToPercent") {
+    m = p.match(/^Write (\d+)\/(\d+) as a percent\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected = (Number(m[1]) / Number(m[2])) * 100;
+    expect(parsePercent(q.answer)).toBeCloseTo(expected, 8);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(parsePercent(option)).not.toBeCloseTo(expected, 8);
+    }
+  } else if (t === "simplifyRatio") {
+    m = p.match(/^Simplify the ratio (\d+):(\d+)\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const g = gcd(a, b);
+    const pRed = a / g;
+    const qRed = b / g;
+    expect(q.answer).toBe(`${pRed}:${qRed}`);
+    const unsimplified = `${a}:${b}`;
+    for (const option of q.options ?? []) {
+      if (option === q.answer || option === unsimplified) continue;
+      const [c, d] = option.split(":").map(Number);
+      expect(c * qRed === d * pRed, `${option} should not be equivalent to ${pRed}:${qRed}`).toBe(false);
+    }
+  } else if (t === "unitRate") {
+    m = p.match(/ (\d+) [a-z]+ in (\d+) [a-z]+\. What is the rate in /);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const total = Number(m[1]);
+    const time = Number(m[2]);
+    expect(total % time).toBe(0);
+    expect(Number(q.answer)).toBe(total / time);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(total / time);
+    }
+  } else if (t === "solveProportion") {
+    m = p.match(/^Solve for x: (\d+)\/(\d+) = x\/(\d+)\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const d = Number(m[3]);
+    expect((a * d) % b).toBe(0);
+    expect(Number(q.answer)).toBe((a * d) / b);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe((a * d) / b);
+    }
+  } else if (t === "percentOfNumber") {
+    m = p.match(/^What is (\d+)% of (\d+)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected = (Number(m[1]) * Number(m[2])) / 100;
+    expect(Number.isInteger(expected)).toBe(true);
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "percentDiscount") {
+    m = p.match(/^A jacket costs \$(\d+)\. It is (\d+)% off\. What is the sale price in dollars\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const price = Number(m[1]);
+    const pct = Number(m[2]);
+    const expected = (price * (100 - pct)) / 100;
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "percentChange") {
+    m = p.match(/^The price of a jacket (rises|falls) from \$(\d+) to \$(\d+)\. What is the percent (increase|decrease), as a percentage\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const base = Number(m[2]);
+    const next = Number(m[3]);
+    expect((m[1] === "rises") === (next > base)).toBe(true);
+    expect((m[4] === "increase") === (next > base)).toBe(true);
+    const expected = (Math.abs(next - base) / base) * 100;
+    expect(Number.isInteger(expected)).toBe(true);
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "integerAddSubtract") {
+    m = normalizeMath(p).match(/^Whatis(-?\d+)([+-])\(?(-?\d+)\)?\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = parseSignedNumberText(m[1]);
+    const b = parseSignedNumberText(m[3]);
+    const expected = m[2] === "+" ? a + b : a - b;
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "integerMultiplyDivide") {
+    m = normalizeMath(p).match(/^Whatis(-?\d+)([×÷])(-?\d+)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = parseSignedNumberText(m[1]);
+    const b = parseSignedNumberText(m[3]);
+    const expected = m[2] === "×" ? a * b : a / b;
+    expect(Number.isInteger(expected)).toBe(true);
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "absoluteValue") {
+    m = normalizeMath(p).match(/^Whatis\|(-?\d+)\|\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected = Math.abs(Number(m[1]));
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "compareIntegers") {
+    m = normalizeMath(p).match(/^Whichsymbolmakesthistrue\?(-?\d+)\?(-?\d+)$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    expect(q.answer).toBe(a < b ? "<" : a > b ? ">" : "=");
+  } else if (t === "evaluatePower") {
+    m = p.match(/^What is (\d+)([⁰¹²³⁴])?\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const base = Number(m[1]);
+    const exponent = m[2] ? SUPERSCRIPT_VALUE[m[2]] : 1;
+    expect(Number(q.answer)).toBe(base ** exponent);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(base ** exponent);
+    }
+  } else if (t === "negativeExponent") {
+    m = p.match(/^What is (\d+)⁻([¹²³])\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    expectValue(q, { n: 1, d: Number(m[1]) ** SUPERSCRIPT_VALUE[m[2]] });
+  } else if (t === "squareRootEvaluate") {
+    m = p.match(/^What is √(\d+)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const answer = Number(q.answer);
+    expect(answer).toBeGreaterThan(0);
+    expect(answer * answer).toBe(Number(m[1]));
+  } else if (t === "cubeRootEvaluate") {
+    m = p.match(/^What is ∛(\d+)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    expect(Number(q.answer) ** 3).toBe(Number(m[1]));
+  } else if (t === "powerProduct") {
+    m = p.match(/^What is (\d+)([²³⁴]) × (\d+)([²³⁴])\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    expect(m[1]).toBe(m[3]);
+    const base = Number(m[1]);
+    expect(Number(q.answer)).toBe(base ** (SUPERSCRIPT_VALUE[m[2]] + SUPERSCRIPT_VALUE[m[4]]));
+  } else if (t === "evaluateExpression") {
+    m = p.match(/^Evaluate (\d+)x ([+−]) (\d+) when x = (\d+)\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const a = Number(m[1]);
+    const b = (m[2] === "+" ? 1 : -1) * Number(m[3]);
+    const x = Number(m[4]);
+    expect(Number(q.answer)).toBe(a * x + b);
+  } else if (t === "combineLikeTerms") {
+    m = p.match(/^Simplify: (\d+)x \+ (\d+) \+ (\d+)x\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected: [number, number] = [Number(m[1]) + Number(m[3]), Number(m[2])];
+    expect(parseLinearExpr(q.answer)).toEqual(expected);
+    for (const option of q.options ?? []) {
+      if (option === q.answer) continue;
+      const parsed = parseLinearExpr(option);
+      if (parsed) expect(parsed, option).not.toEqual(expected);
+    }
+  } else if (t === "distributeExpression") {
+    m = p.match(/^Expand: (\d+)\(x \+ (\d+)\)\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected: [number, number] = [Number(m[1]), Number(m[1]) * Number(m[2])];
+    expect(parseLinearExpr(q.answer)).toEqual(expected);
+    for (const option of q.options ?? []) {
+      if (option === q.answer) continue;
+      const parsed = parseLinearExpr(option);
+      if (parsed) expect(parsed, option).not.toEqual(expected);
+    }
+  } else if (t === "solveOneStepEquation") {
+    const eq = normalizeMath(p.replace(/^Solve for x: /, "").replace(/\.$/, ""));
+    let expected: number;
+    if ((m = eq.match(/^x([+-]\d+)=(-?\d+)$/))) {
+      expected = Number(m[2]) - Number(m[1]);
+    } else if ((m = eq.match(/^(\d+)x=(-?\d+)$/))) {
+      expected = Number(m[2]) / Number(m[1]);
+    } else if ((m = eq.match(/^x\/(\d+)=(-?\d+)$/))) {
+      expected = Number(m[1]) * Number(m[2]);
+    } else {
+      throw new Error(`Unexpected equation prompt: ${p}`);
+    }
+    expect(Number.isInteger(expected)).toBe(true);
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "solveTwoStepEquation") {
+    m = normalizeMath(p.replace(/^Solve for x: /, "").replace(/\.$/, "")).match(/^(\d+)x([+-]\d+)=(-?\d+)$/);
+    if (!m) throw new Error(`Unexpected equation prompt: ${p}`);
+    const expected = (Number(m[3]) - Number(m[2])) / Number(m[1]);
+    expect(Number.isInteger(expected)).toBe(true);
+    expect(Number(q.answer)).toBe(expected);
+  } else if (t === "solveBothSidesEquation") {
+    m = normalizeMath(p.replace(/^Solve for x: /, "").replace(/\.$/, "")).match(/^(\d+)x([+-]\d+)=(\d+)x([+-]\d+)$/);
+    if (!m) throw new Error(`Unexpected equation prompt: ${p}`);
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const c = Number(m[3]);
+    const d = Number(m[4]);
+    expect(a).not.toBe(c);
+    expect((d - b) % (a - c) === 0).toBe(true);
+    expect(Number(q.answer)).toBe((d - b) / (a - c));
+  } else if (t === "linearEquationWordProblem") {
+    let l;
+    let r;
+    let total;
+    if ((m = p.match(/^Mia starts with \$(\d+) and saves \$(\d+) each week\. After how many weeks will she have \$(\d+)\?$/))) {
+      l = Number(m[1]);
+      r = Number(m[2]);
+      total = Number(m[3]);
+    } else if ((m = p.match(/^A taxi charges \$(\d+) plus \$(\d+) per mile\. A ride costs \$(\d+)\. How many miles was the ride\?$/))) {
+      l = Number(m[1]);
+      r = Number(m[2]);
+      total = Number(m[3]);
+    } else {
+      throw new Error(`Unexpected word problem: ${p}`);
+    }
+    expect((total - l) % r).toBe(0);
+    expect(Number(q.answer)).toBe((total - l) / r);
+  } else if (t === "slopeFromPoints") {
+    m = normalizeMath(p).match(/^Whatistheslopeofthelinethrough\((-?\d+),(-?\d+)\)and\((-?\d+),(-?\d+)\)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const x1 = Number(m[1]);
+    const y1 = Number(m[2]);
+    const x2 = Number(m[3]);
+    const y2 = Number(m[4]);
+    const expected = (y2 - y1) / (x2 - x1);
+    const answerValue = parseSlopeValue(q.answer);
+    expect(answerValue).not.toBeNull();
+    expect(answerValue!).toBeCloseTo(expected, 9);
+    for (const option of q.options ?? []) {
+      if (option === q.answer) continue;
+      const value = parseSlopeValue(option);
+      if (value !== null) expect(value, option).not.toBeCloseTo(expected, 9);
+    }
+  } else if (t === "slopeInterceptParts") {
+    m = normalizeMath(p).match(/^Fortheliney=(-?\d+)x([+-]\d+),whatisthe(slope|y-intercept)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const expected = m[3] === "slope" ? Number(m[1]) : Number(m[2]);
+    expect(Number(q.answer)).toBe(expected);
+  } else if (t === "parallelPerpendicularSlope") {
+    m = p.match(/^A line has slope ([^ ]+)\. What is the slope of a line (perpendicular|parallel) to it\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const given = parseSlopeValue(m[1]);
+    if (given === null) throw new Error(`Bad slope in prompt: ${p}`);
+    const expected = m[2] === "perpendicular" ? -1 / given : given;
+    expect(parseSlopeValue(q.answer)).not.toBeNull();
+    expect(parseSlopeValue(q.answer)!).toBeCloseTo(expected, 9);
+    for (const option of q.options ?? []) {
+      if (option === q.answer) continue;
+      const value = parseSlopeValue(option);
+      if (value !== null) expect(value, option).not.toBeCloseTo(expected, 9);
+    }
+  } else if (t === "solveFactoredEquation") {
+    m = p.match(/^Solve: (.+) = 0\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const factorText = normalizeMath(m[1]);
+    const fm = factorText.match(/^(\([^)]*\))(\([^)]*\))$/);
+    if (!fm) throw new Error(`Cannot parse factors: ${m[1]}`);
+    const [a1, b1] = parseLinearFactor(fm[1]);
+    const [a2, b2] = parseLinearFactor(fm[2]);
+    expect(a1).toBe(1);
+    expect(a2).toBe(1);
+    const roots = [-b1, -b2].sort((x, y) => x - y);
+    expect(parseRootSet(q.answer)).toEqual(roots);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(parseRootSet(option), option).not.toEqual(roots);
+    }
+  } else if (t === "solveSquareRootEquation") {
+    if (q.format === "input") {
+      m = p.match(/^If x² = (\d+) and x > 0, what is x\?$/);
+      if (!m) throw new Error(`Unexpected prompt: ${p}`);
+      expect(Number(q.answer)).toBeGreaterThan(0);
+      expect(Number(q.answer) ** 2).toBe(Number(m[1]));
+    } else {
+      m = p.match(/^Solve: x² = (\d+)\.$/);
+      if (!m) throw new Error(`Unexpected prompt: ${p}`);
+      const k = Math.sqrt(Number(m[1]));
+      expect(Number.isInteger(k)).toBe(true);
+      expect(parseRootSet(q.answer)).toEqual([-k, k]);
+      for (const option of q.options ?? []) {
+        if (option === q.answer) continue;
+        try {
+          expect(parseRootSet(option), option).not.toEqual([-k, k]);
+        } catch (error) {
+          if (error instanceof Error && error.message.startsWith("Cannot parse root set")) {
+            // Plain single-root options like "x = 3" are not a valid two-solution set.
+            expect(option).not.toContain(" or ");
+          } else {
+            throw error;
+          }
+        }
+      }
+    }
+  } else if (t === "solveMonicByFactoring") {
+    if (q.format === "input") {
+      m = p.match(/^The equation (.+) = 0 has two solutions\. What is the larger solution\?$/);
+      if (!m) throw new Error(`Unexpected prompt: ${p}`);
+      const [a, b, c] = parseQuadratic(m[1]);
+      const roots = integerRootsOf(a, b, c);
+      expect(roots).toHaveLength(2);
+      expect(Number(q.answer)).toBe(roots[1]);
+    } else {
+      m = p.match(/^Solve by factoring: (.+) = 0\.$/);
+      if (!m) throw new Error(`Unexpected prompt: ${p}`);
+      const [a, b, c] = parseQuadratic(m[1]);
+      const roots = integerRootsOf(a, b, c);
+      expect(roots).toHaveLength(2);
+      expect(parseRootSet(q.answer)).toEqual(roots);
+      for (const option of q.options ?? []) {
+        if (option !== q.answer) expect(parseRootSet(option), option).not.toEqual(roots);
+      }
+    }
+  } else if (t === "findCompletingConstant") {
+    m = p.match(/^What number completes the square\? x² \+ (\d+)x \+ \?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const b = Number(m[1]);
+    expect(b % 2).toBe(0);
+    expect(Number(q.answer)).toBe((b / 2) ** 2);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe((b / 2) ** 2);
+    }
+  } else if (t === "rewriteCompletedSquare") {
+    m = p.match(/^Write (.+) in the form \(x \+ h\)²\. Which is correct\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const target = parseQuadratic(m[1]);
+    expect(parseCompletedSquare(q.answer)).toEqual(target);
+    for (const option of q.options ?? []) {
+      if (option === q.answer) continue;
+      const parsed = parseCompletedSquare(option);
+      if (parsed) expect(parsed, option).not.toEqual(target);
+    }
+  } else if (t === "solveByCompletingSquare") {
+    m = p.match(/^Solve by completing the square: (.+) = 0\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const [a, b, c] = parseQuadratic(m[1]);
+    const roots = integerRootsOf(a, b, c);
+    expect(roots).toHaveLength(2);
+    expect(parseRootSet(q.answer)).toEqual(roots);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(parseRootSet(option), option).not.toEqual(roots);
+    }
+  } else if (t === "discriminantValue") {
+    m = p.match(/^What is the discriminant of (.+)\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const [a, b, c] = parseQuadratic(m[1]);
+    const expected = b * b - 4 * a * c;
+    expect(Number(q.answer)).toBe(expected);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(Number(option)).not.toBe(expected);
+    }
+  } else if (t === "discriminantNature") {
+    m = p.match(/^How many real solutions does (.+) = 0 have\?$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const [a, b, c] = parseQuadratic(m[1]);
+    const D = b * b - 4 * a * c;
+    const expected =
+      D > 0 ? "Two real solutions" : D === 0 ? "One real solution" : "No real solutions";
+    expect(q.answer).toBe(expected);
+    expect(new Set(q.options ?? []).size).toBe(3);
+  } else if (t === "solveByQuadraticFormula") {
+    m = p.match(/^Use the quadratic formula to solve (.+) = 0\.$/);
+    if (!m) throw new Error(`Unexpected prompt: ${p}`);
+    const [a, b, c] = parseQuadratic(m[1]);
+    const D = b * b - 4 * a * c;
+    expect(D).toBeGreaterThan(0);
+    const sqrtD = Math.sqrt(D);
+    expect(Number.isInteger(sqrtD)).toBe(true);
+    const roots = [(-b - sqrtD) / (2 * a), (-b + sqrtD) / (2 * a)].sort((x, y) => x - y);
+    expect(parseRootSet(q.answer)).toEqual(roots);
+    for (const option of q.options ?? []) {
+      if (option !== q.answer) expect(parseRootSet(option), option).not.toEqual(roots);
+    }
   } else if (t === "subThreeDigit" || t === "addThreeDigit" || t === "subTwoDigit" || t === "addTwoDigit" || t === "subFromHundred" || t === "addTens" || t === "timesTable" || t === "timesMultipleOfTen" || t === "addThenMultiply" || t === "parenthesesFirst" || t === "subtractThenMultiply" || t === "addThenDivide" || t === "timesThenSubtract" || t === "divideExact" || t === "missingAddend" || t === "missingSubtrahend" || t === "missingFactor" || t === "missingDivisor" || t === "fractionOfAmount") {
     // Every prompt from these templates should have matched a branch above.
     throw new Error(`Unhandled arithmetic prompt for ${t}: ${p}`);
@@ -503,13 +956,17 @@ describe("question templates", () => {
         expect(SKILL_IDS.has(template.skillId), `${item.template} has unknown skill ${template.skillId}`).toBe(true);
       }
     }
-    expect(ALL_LESSONS).toHaveLength(16);
-    expect(topics).toHaveLength(3);
-    expect(Object.keys(templates)).toHaveLength(60);
+    expect(ALL_LESSONS).toHaveLength(28);
+    expect(topics).toHaveLength(6);
+    expect(Object.keys(templates)).toHaveLength(102);
   });
 
   it("keeps the skill graph valid, acyclic, and connected to templates and lessons", () => {
-    expect(SKILLS).toHaveLength(28);
+    expect(SKILLS).toHaveLength(53);
+    expect(new Set(SKILLS.map((skill) => skill.order)).size).toBe(SKILLS.length);
+    expect(SKILLS.map((skill) => skill.order)).toEqual(
+      Array.from({ length: SKILLS.length }, (_, index) => index + 1),
+    );
     for (const skill of SKILLS) {
       expect(skill.prerequisiteIds, `${skill.id} lists itself`).not.toContain(skill.id);
       for (const prereq of skill.prerequisiteIds) {
@@ -591,6 +1048,53 @@ describe("answer checking", () => {
     expect(checkAnswer(integerEquivalent, "75")).toBe(true);
     expect(checkAnswer(integerEquivalent, " 75 ")).toBe(true);
     expect(checkAnswer(integerEquivalent, "74")).toBe(false);
+  });
+
+  it("checks decimal answers by value and accepts signed integer answers", () => {
+    const decimalQ = {
+      id: "dec",
+      templateId: "decimalAdd",
+      prompt: "What is 3.4 + 5.7?",
+      format: "input" as const,
+      answerKind: "decimal" as const,
+      answer: "9.1",
+      explanation: "Add decimals.",
+    };
+    expect(checkAnswer(decimalQ, "9.1")).toBe(true);
+    expect(checkAnswer(decimalQ, "9.10")).toBe(true);
+    expect(checkAnswer(decimalQ, " 9.1 ")).toBe(true);
+    expect(checkAnswer(decimalQ, "9.2")).toBe(false);
+    expect(checkAnswer(decimalQ, "9.1.0")).toBe(false);
+    expect(checkAnswer(decimalQ, "nine")).toBe(false);
+
+    const signedQ = {
+      id: "signed",
+      templateId: "solveTwoStepEquation",
+      prompt: "Solve for x: 2x + 3 = −5.",
+      format: "input" as const,
+      answerKind: "integer" as const,
+      answer: "-4",
+      explanation: "Divide.",
+      inputMode: "text" as const,
+    };
+    expect(checkAnswer(signedQ, "-4")).toBe(true);
+    expect(checkAnswer(signedQ, "−4")).toBe(true);
+    expect(checkAnswer(signedQ, "4")).toBe(false);
+
+    expect(hasAnswerInput(decimalQ, "9.")).toBe(true);
+    expect(hasAnswerInput(decimalQ, ".")).toBe(false);
+    expect(hasAnswerInput(signedQ, "-")).toBe(false);
+    expect(hasAnswerInput(signedQ, "-4")).toBe(true);
+  });
+
+  it("sanitizes typed input for integers, signed integers, fractions, and decimals", () => {
+    expect(sanitizeTypedAnswer({ answerKind: "integer", inputMode: "numeric" }, "1a2-3.4")).toBe("1234");
+    expect(sanitizeTypedAnswer({ answerKind: "integer", inputMode: "text" }, "-a42")).toBe("-42");
+    expect(sanitizeTypedAnswer({ answerKind: "integer", inputMode: "text" }, "−")).toBe("-");
+    expect(sanitizeTypedAnswer({ answerKind: "integer", inputMode: "text" }, "5-3")).toBe("53");
+    expect(sanitizeTypedAnswer({ answerKind: "fraction", inputMode: "text" }, "3a/4!")).toBe("3/4");
+    expect(sanitizeTypedAnswer({ answerKind: "decimal", inputMode: "decimal" }, "0.7a5.9")).toBe("0.759");
+    expect(sanitizeTypedAnswer({ answerKind: "decimal", inputMode: "decimal" }, "x.y")).toBe(".");
   });
 });
 

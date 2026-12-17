@@ -13,7 +13,19 @@ const operations = [
 /** Decorative, server-rendered topic artwork used on public topic pages. */
 export function TopicPoster({ topic }: { topic: TopicDef }) {
   const isFractions = topic.slug === "fractions";
+  const isDecimals = topic.slug === "decimals-percents";
+  const isPreAlgebra = topic.slug === "pre-algebra";
   const isAlgebra = topic.slug === "algebra";
+  const isQuadratics = topic.slug === "quadratics";
+  const tapeColor = isFractions
+    ? "var(--color-coral)"
+    : isAlgebra
+      ? "var(--color-sun)"
+      : isPreAlgebra
+        ? "var(--color-lilac)"
+        : isQuadratics
+          ? "var(--color-coral)"
+          : "var(--color-sun)";
 
   return (
     <div
@@ -33,13 +45,7 @@ export function TopicPoster({ topic }: { topic: TopicDef }) {
       <div className="hard-lg relative rotate-[1.2deg] rounded-[2rem] border-2 border-ink bg-cream p-5 sm:p-6">
         <div
           className="tape -left-4 -top-4 -rotate-6"
-          style={{
-            background: isFractions
-              ? "var(--color-coral)"
-              : isAlgebra
-                ? "var(--color-lilac)"
-                : "var(--color-sun)",
-          }}
+          style={{ background: tapeColor }}
           aria-hidden="true"
         />
 
@@ -94,6 +100,87 @@ export function TopicPoster({ topic }: { topic: TopicDef }) {
               Different numbers. Same amount.
             </p>
           </>
+        ) : isDecimals ? (
+          <>
+            <div
+              className="mt-5 rounded-[1.5rem] border-2 border-ink p-5 sm:p-6"
+              style={{ backgroundColor: topic.theme.soft }}
+            >
+              <div className="flex items-end justify-between gap-4">
+                <p className="font-display text-[4.4rem] font-extrabold leading-[0.8] tracking-[-0.05em] text-ink">
+                  75<span className="text-[2rem]">%</span>
+                </p>
+                <span className="mb-1 rounded-full border-2 border-ink bg-cream px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
+                  three quarters
+                </span>
+              </div>
+              <div className="mt-5 h-4 overflow-hidden rounded-full border-2 border-ink bg-cream">
+                <div className="h-full w-3/4 border-r-2 border-ink bg-[#FFC947]" />
+              </div>
+              <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                0.75 = 3/4 = 75%
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { value: "0.75", tone: "bg-cream" },
+                { value: "3/4", tone: "bg-sun" },
+                { value: "75%", tone: "bg-coral-soft" },
+              ].map((item) => (
+                <div
+                  key={item.value}
+                  className={`hard-sm flex h-16 items-center justify-center rounded-2xl border-2 border-ink font-display text-2xl font-extrabold ${item.tone}`}
+                >
+                  {item.value === "3/4" ? <MathText text={item.value} /> : item.value}
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center font-display text-sm font-semibold text-ink-soft">
+              Same amount, three outfits.
+            </p>
+          </>
+        ) : isPreAlgebra ? (
+          <>
+            <div
+              className="mt-5 rounded-[1.5rem] border-2 border-ink p-5 sm:p-6"
+              style={{ backgroundColor: topic.theme.soft }}
+            >
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                Solve for x
+              </p>
+              <p className="mt-3 font-display text-[2rem] font-extrabold leading-none tracking-[-0.03em] text-ink">
+                2x + 5 = 17
+              </p>
+              <div className="mt-4 space-y-2 font-mono text-[11px] font-semibold">
+                <div className="hard-sm flex items-center justify-between rounded-xl border-2 border-ink bg-cream px-3 py-2">
+                  <span className="text-ink-soft">subtract 5</span>
+                  <span>2x = 12</span>
+                </div>
+                <div className="hard-sm flex items-center justify-between rounded-xl border-2 border-ink bg-ink px-3 py-2 text-cream">
+                  <span className="text-cream/65">divide by 2</span>
+                  <span className="font-display text-base font-extrabold text-sun">x = 6</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { top: "−3 × −4", bottom: "12", tone: "bg-cream" },
+                { top: "(−3)²", bottom: "9", tone: "bg-sun" },
+                { top: "√49", bottom: "7", tone: "bg-coral-soft" },
+              ].map((item) => (
+                <div
+                  key={item.top}
+                  className={`hard-sm flex h-16 flex-col items-center justify-center rounded-2xl border-2 border-ink ${item.tone}`}
+                >
+                  <span className="font-display text-[1.05rem] font-extrabold leading-none">{item.top}</span>
+                  <span className="mt-1 font-mono text-[10px] font-bold text-ink-soft">= {item.bottom}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center font-display text-sm font-semibold text-ink-soft">
+              Signs, powers, and equations.
+            </p>
+          </>
         ) : isAlgebra ? (
           <>
             <div
@@ -137,6 +224,47 @@ export function TopicPoster({ topic }: { topic: TopicDef }) {
             </div>
             <p className="mt-4 text-center font-display text-sm font-semibold text-ink-soft">
               The algebra unlocks the limit.
+            </p>
+          </>
+        ) : isQuadratics ? (
+          <>
+            <div
+              className="mt-5 rounded-[1.5rem] border-2 border-ink p-5 sm:p-6"
+              style={{ backgroundColor: topic.theme.soft }}
+            >
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                Solve · Module 10
+              </p>
+              <p className="mt-3 font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.03em] text-ink">
+                x² − 5x + 6 = 0
+              </p>
+              <div className="mt-4 space-y-2 font-mono text-[11px] font-semibold">
+                <div className="hard-sm flex items-center justify-between gap-2 rounded-xl border-2 border-ink bg-cream px-3 py-2">
+                  <span className="text-ink-soft">factor</span>
+                  <span>(x − 2)(x − 3) = 0</span>
+                </div>
+                <div className="hard-sm flex items-center justify-between gap-2 rounded-xl border-2 border-ink bg-ink px-3 py-2 text-cream">
+                  <span className="text-cream/65">zero product</span>
+                  <span className="font-display text-base font-extrabold text-sun">x = 2 or x = 3</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { value: "D = b² − 4ac", tone: "bg-cream" },
+                { value: "(x + h)²", tone: "bg-sun" },
+                { value: "(x − 2)(x − 3)", tone: "bg-coral-soft" },
+              ].map((item) => (
+                <div
+                  key={item.value}
+                  className={`hard-sm flex h-14 items-center justify-center rounded-2xl border-2 border-ink px-1 text-center font-display text-[0.92rem] font-extrabold ${item.tone}`}
+                >
+                  {item.value}
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center font-display text-sm font-semibold text-ink-soft">
+              Factor. Complete. Solve.
             </p>
           </>
         ) : (

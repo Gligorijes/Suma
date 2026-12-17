@@ -20,14 +20,19 @@ import type {
 /* Shared builders                                                     */
 /* ------------------------------------------------------------------ */
 
-function makeNumberChoiceOptions(answer: number, distractors: number[], rng: Rng): string[] {
+function makeNumberChoiceOptions(
+  answer: number,
+  distractors: number[],
+  rng: Rng,
+  allowNegative = false,
+): string[] {
   const values: number[] = [answer];
   const seen = new Set<number>([answer]);
 
   const add = (value: number) => {
     if (!Number.isFinite(value)) return;
     const rounded = Math.round(value);
-    if (rounded < 0 || seen.has(rounded)) return;
+    if ((!allowNegative && rounded < 0) || rounded < -1_000_000 || seen.has(rounded)) return;
     seen.add(rounded);
     values.push(rounded);
   };
@@ -40,10 +45,10 @@ function makeNumberChoiceOptions(answer: number, distractors: number[], rng: Rng
     if (values.length >= 4) break;
     add(answer + delta);
   }
-  let extra = 11;
+  let extra = allowNegative ? -3 : 11;
   while (values.length < 4) {
     add(answer + extra);
-    extra += 7;
+    extra += allowNegative ? -2 : 7;
   }
   return rng.shuffle(values.slice(0, 4)).map(String);
 }
@@ -54,6 +59,8 @@ interface NumberQuestionOptions {
   explanation: string;
   distractors: number[];
   visual?: FractionVisual;
+  /** When true, negative answers/distractors are allowed and typed input uses a text keyboard. */
+  allowNegative?: boolean;
 }
 
 function numberQuestion(
@@ -61,13 +68,14 @@ function numberQuestion(
   format: QuestionFormat,
   options: NumberQuestionOptions,
 ): QuestionDraft {
+  const allowNegative = options.allowNegative ?? false;
   if (format === "choice") {
     return {
       prompt: options.prompt,
       format,
       answerKind: "choice",
       answer: String(options.answer),
-      options: makeNumberChoiceOptions(options.answer, options.distractors, rng),
+      options: makeNumberChoiceOptions(options.answer, options.distractors, rng, allowNegative),
       explanation: options.explanation,
       visual: options.visual,
     };
@@ -79,8 +87,8 @@ function numberQuestion(
     answer: String(options.answer),
     explanation: options.explanation,
     visual: options.visual,
-    inputMode: "numeric",
-    placeholder: "42",
+    inputMode: allowNegative ? "text" : "numeric",
+    placeholder: allowNegative ? "-7" : "42",
   };
 }
 
@@ -1550,6 +1558,1080 @@ const limitByRationalizing: TemplateBuilder = (rng, format) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Decimals, percents, ratios & pre-algebra templates                  */
+/* ------------------------------------------------------------------ */
+
+const SUPERSCRIPT_DIGITS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
+
+function superscript(value: number): string {
+  return String(value)
+    .split("")
+    .map((digit) => SUPERSCRIPT_DIGITS[Number(digit)] ?? digit)
+    .join("");
+}
+
+function decimalText(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  return String(Number(value.toFixed(4)));
+}
+
+function makeDecimalChoiceOptions(
+  answer: number,
+  correctText: string,
+  distractors: number[],
+  rng: Rng,
+): string[] {
+  const options = [correctText];
+  const used = new Set([answer.toFixed(4)]);
+  const add = (value: number) => {
+    if (options.length >= 4) return;
+    if (!Number.isFinite(value) || value < 0) return;
+    const key = value.toFixed(4);
+    if (used.has(key)) return;
+    used.add(key);
+    options.push(decimalText(value));
+  };
+  for (const value of rng.shuffle(distractors)) {
+    add(value);
+    if (options.length >= 4) break;
+  }
+  for (const delta of [0.1, -0.1, 0.01, -0.01, 1, -1, 10, -10, 0.25, 0.5]) {
+    if (options.length >= 4) break;
+    add(answer + delta);
+  }
+  let bump = 0.2;
+  while (options.length < 4) {
+    add(answer + bump);
+    bump += 0.3;
+  }
+  return rng.shuffle(options);
+}
+
+interface DecimalQuestionOptions {
+  prompt: string;
+  answer: number;
+  answerText?: string;
+  explanation: string;
+  distractors: number[];
+}
+
+function decimalQuestion(
+  rng: Rng,
+  format: QuestionFormat,
+  options: DecimalQuestionOptions,
+): QuestionDraft {
+  const answerText = options.answerText ?? decimalText(options.answer);
+  if (format === "choice") {
+    return {
+      prompt: options.prompt,
+      format,
+      answerKind: "choice",
+      answer: answerText,
+      options: makeDecimalChoiceOptions(options.answer, answerText, options.distractors, rng),
+      explanation: options.explanation,
+    };
+  }
+  return {
+    prompt: options.prompt,
+    format,
+    answerKind: "decimal",
+    answer: answerText,
+    explanation: options.explanation,
+    inputMode: "decimal",
+    placeholder: "0.75",
+  };
+}
+
+function formatDecimalFromThousandths(thousandths: number): string {
+  const whole = Math.floor(thousandths / 1000);
+  const frac = String(thousandths % 1000).padStart(3, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : String(whole);
+}
+
+/** Slope text with a leading minus sign only on the numerator, e.g. "−2/3" or "4". */
+function formatSlope(rise: number, run: number): string {
+  if (run === 0) return "undefined";
+  let r = rise;
+  let n = run;
+  if (n < 0) {
+    r = -r;
+    n = -n;
+  }
+  if (r === 0) return "0";
+  const g = gcd(Math.abs(r), n) || 1;
+  r /= g;
+  n /= g;
+  if (n === 1) return signedText(r);
+  return `${r < 0 ? "−" : ""}${Math.abs(r)}/${n}`;
+}
+
+function formatRoots(first: number, second: number): string {
+  const low = Math.min(first, second);
+  const high = Math.max(first, second);
+  return `x = ${signedText(low)} or x = ${signedText(high)}`;
+}
+
+/* ----------------------------- Decimals ----------------------------- */
+
+const decimalAdd: TemplateBuilder = (rng, format) => {
+  const dp = rng.pick([1, 2]);
+  const scale = 10 ** dp;
+  const lo = dp === 1 ? 11 : 105;
+  const hi = dp === 1 ? 89 : 899;
+  const aInt = rng.int(lo, hi);
+  const bInt = rng.int(lo, hi);
+  const answer = (aInt + bInt) / scale;
+  const aText = (aInt / scale).toFixed(dp);
+  const bText = (bInt / scale).toFixed(dp);
+  const unit = 1 / scale;
+  return decimalQuestion(rng, format, {
+    prompt: `What is ${aText} + ${bText}?`,
+    answer,
+    explanation: `Line up the decimal points and add place by place: ${aText} + ${bText} = ${answer.toFixed(dp)}.`,
+    distractors: [answer * 10, answer / 10, answer + unit, answer - unit, answer + 1, answer - 1, answer * 100],
+  });
+};
+
+const decimalSubtract: TemplateBuilder = (rng, format) => {
+  const dp = rng.pick([1, 2]);
+  const scale = 10 ** dp;
+  const aInt = dp === 1 ? rng.int(45, 98) : rng.int(405, 980);
+  const bInt = dp === 1 ? rng.int(12, aInt - 10) : rng.int(105, aInt - 100);
+  const answer = (aInt - bInt) / scale;
+  const aText = (aInt / scale).toFixed(dp);
+  const bText = (bInt / scale).toFixed(dp);
+  const unit = 1 / scale;
+  return decimalQuestion(rng, format, {
+    prompt: `What is ${aText} − ${bText}?`,
+    answer,
+    explanation: `Line up the decimal points and subtract place by place: ${aText} − ${bText} = ${answer.toFixed(dp)}.`,
+    distractors: [answer / 10, answer * 10, answer + unit, answer - unit, answer + 1, answer - 1, (aInt + bInt) / scale],
+  });
+};
+
+const decimalMultiply: TemplateBuilder = (rng, format) => {
+  const aDigit = rng.int(2, 9);
+  const aValue = aDigit / 10;
+  if (rng.chance(0.5)) {
+    const bDigit = rng.int(2, 9);
+    const answer = (aDigit * bDigit) / 100;
+    return decimalQuestion(rng, format, {
+      prompt: `What is ${aDigit / 10} × ${bDigit / 10}?`,
+      answer,
+      explanation: `Multiply the digits: ${aDigit} × ${bDigit} = ${aDigit * bDigit}. There are two decimal places in total, so the answer is ${decimalText(answer)}.`,
+      distractors: [aDigit * bDigit, (aDigit * bDigit) / 10, answer / 10, answer + 0.1, answer + 0.01, answer + 0.1 * answer],
+    });
+  }
+  const whole = rng.int(2, 9);
+  const answer = (aDigit * whole) / 10;
+  return decimalQuestion(rng, format, {
+    prompt: `What is ${aValue} × ${whole}?`,
+    answer,
+    explanation: `Multiply the digits: ${aDigit} × ${whole} = ${aDigit * whole}. There is one decimal place, so the answer is ${decimalText(answer)}.`,
+    distractors: [aDigit * whole, answer / 10, answer * 10, answer + 1, answer - 1, answer + 0.1],
+  });
+};
+
+const compareDecimals: TemplateBuilder = (rng) => {
+  const leftTenths = rng.int(12, 78);
+  let rightHundredths = rng.int(105, 798);
+  let guard = 0;
+  while (rightHundredths === leftTenths * 10 && guard < 20) {
+    rightHundredths = rng.int(105, 798);
+    guard++;
+  }
+  if (rightHundredths === leftTenths * 10) rightHundredths += 1;
+  const leftText = (leftTenths / 10).toFixed(1);
+  const rightText = (rightHundredths / 100).toFixed(2);
+  const op = leftTenths * 10 < rightHundredths ? "<" : ">";
+  const leftHundredths = leftTenths * 10;
+  return {
+    prompt: `Which symbol makes this true? ${leftText} ? ${rightText}`,
+    format: "choice",
+    answerKind: "choice",
+    answer: op,
+    options: rng.shuffle(["<", ">", "="]),
+    explanation: `Line up the hundredths: ${leftText} = ${leftHundredths}/100 and ${rightText} = ${rightHundredths}/100. Since ${leftHundredths} ${op} ${rightHundredths}, the correct symbol is ${op}.`,
+  };
+};
+
+const fractionToDecimal: TemplateBuilder = (rng, format) => {
+  const d = rng.pick([2, 4, 5, 8, 10, 20, 25]);
+  const n = rng.int(1, d - 1);
+  const thousandths = n * (1000 / d);
+  const answer = thousandths / 1000;
+  const answerText = formatDecimalFromThousandths(thousandths);
+  return decimalQuestion(rng, format, {
+    prompt: `Write ${n}/${d} as a decimal.`,
+    answer,
+    answerText,
+    explanation: `A fraction is a division: ${n} ÷ ${d} = ${answerText}.`,
+    distractors: [answer * 10, answer / 10, answer + 0.25, answer + 0.1, answer * 100, Math.abs(answer - 0.05)],
+  });
+};
+
+const decimalToPercent: TemplateBuilder = (rng) => {
+  const pct = rng.pick([5, 7, 12, 15, 25, 35, 40, 60, 75, 80, 120, 150, 250]);
+  const value = pct / 100;
+  const answer = `${pct}%`;
+  return {
+    prompt: `Which percent is equal to ${decimalText(value)}?`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [`${pct / 10}%`, `${pct * 10}%`, `${pct / 100}%`, `${pct + 10}%`, `${pct + 1}%`],
+      rng,
+    ),
+    explanation: `Percent means "per 100". Multiply the decimal by 100 and add the percent sign: ${decimalText(value)} × 100 = ${pct}, so the answer is ${answer}.`,
+  };
+};
+
+const percentToFraction: TemplateBuilder = (rng, format) => {
+  const pct = rng.pick([5, 10, 12, 15, 20, 25, 30, 35, 40, 45, 60, 75, 80, 90]);
+  const reduced = simplify(pct, 100);
+  const g = gcd(pct, 100);
+  return fractionQuestion(rng, format, {
+    prompt: `Write ${pct}% as a fraction in simplest form.`,
+    answer: reduced,
+    explanation: `${pct}% means ${pct} out of 100, or ${pct}/100. Divide top and bottom by ${g}: ${pct}/${100} = ${reduced.n}/${reduced.d}.`,
+    distractors: [
+      { n: pct, d: 1000 },
+      { n: 100, d: pct },
+      { n: pct, d: 10 },
+      { n: reduced.n + 1, d: reduced.d },
+      { n: reduced.n, d: reduced.d + 1 },
+      { n: Math.max(1, pct - 10), d: 100 },
+    ],
+    requireSimplified: true,
+  });
+};
+
+const fractionToPercent: TemplateBuilder = (rng) => {
+  const d = rng.pick([2, 4, 5, 10, 20, 25, 50]);
+  const n = rng.int(1, d - 1);
+  const pct = n * (100 / d);
+  const answer = `${pct}%`;
+  return {
+    prompt: `Write ${n}/${d} as a percent.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [`${n * 10}%`, `${d * 10}%`, `${decimalText(pct / 10)}%`, `${pct + 10}%`, `${pct + 100}%`, `${n}%`],
+      rng,
+    ),
+    explanation: `Divide 100 by the denominator: 100 ÷ ${d} = ${100 / d}. Multiply by the numerator: ${n} × ${100 / d} = ${pct}. So ${n}/${d} = ${answer}.`,
+  };
+};
+
+const simplifyRatio: TemplateBuilder = (rng) => {
+  const g = rng.int(2, 7);
+  let p = rng.int(1, 7);
+  let q = rng.int(1, 7);
+  let guard = 0;
+  while ((p === q || gcd(p, q) !== 1) && guard < 60) {
+    p = rng.int(1, 7);
+    q = rng.int(1, 7);
+    guard++;
+  }
+  if (p === q || gcd(p, q) !== 1) {
+    p = 2;
+    q = 3;
+  }
+  const a = p * g;
+  const b = q * g;
+  const answer = `${p}:${q}`;
+  return {
+    prompt: `Simplify the ratio ${a}:${b}.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [`${q}:${p}`, `${a}:${b}`, `${p + 1}:${q}`, `${p}:${q + 1}`, `${p * 2}:${q}`, `${p + q}:${q}`],
+      rng,
+    ),
+    explanation: `Divide both parts by their greatest common factor, ${g}: ${a} ÷ ${g} = ${p} and ${b} ÷ ${g} = ${q}. The simplified ratio is ${answer}.`,
+  };
+};
+
+const unitRate: TemplateBuilder = (rng, format) => {
+  const context = rng.pick([
+    { subject: "A car", verb: "travels", totalUnit: "miles", timeUnit: "hours", rateUnit: "miles per hour", min: 25, max: 65, step: 5 },
+    { subject: "A printer", verb: "prints", totalUnit: "pages", timeUnit: "minutes", rateUnit: "pages per minute", min: 6, max: 18, step: 1 },
+    { subject: "A baker", verb: "makes", totalUnit: "rolls", timeUnit: "hours", rateUnit: "rolls per hour", min: 8, max: 20, step: 1 },
+  ]);
+  const rate = rng.int(Math.ceil(context.min / context.step), Math.floor(context.max / context.step)) * context.step;
+  const time = rng.int(3, 9);
+  const total = rate * time;
+  return numberQuestion(rng, format, {
+    prompt: `${context.subject} ${context.verb} ${total} ${context.totalUnit} in ${time} ${context.timeUnit}. What is the rate in ${context.rateUnit}?`,
+    answer: rate,
+    explanation: `A unit rate is the amount for 1 ${context.timeUnit.replace(/s$/, "")}. Divide the total by the time: ${total} ÷ ${time} = ${rate} ${context.rateUnit}.`,
+    distractors: [total, time, rate + context.step, rate - context.step, rate + time, rate * 2, total - rate],
+  });
+};
+
+const solveProportion: TemplateBuilder = (rng, format) => {
+  const m = rng.int(2, 9);
+  const n = rng.int(2, 9);
+  const s = rng.int(2, 6);
+  let t = rng.int(2, 7);
+  let guard = 0;
+  while (t === s && guard < 20) {
+    t = rng.int(2, 7);
+    guard++;
+  }
+  if (t === s) t = s === 7 ? 6 : s + 1;
+  const a = m * s;
+  const b = n * s;
+  const d = n * t;
+  const answer = m * t;
+  return numberQuestion(rng, format, {
+    prompt: `Solve for x: ${a}/${b} = x/${d}.`,
+    answer,
+    explanation: `Cross-multiply: ${b} × x = ${a} × ${d}, so ${b}x = ${a * d}. Divide both sides by ${b}: x = ${answer}.`,
+    distractors: [m * s, n * t, answer + 1, answer - 1, answer + m, b, a + d],
+  });
+};
+
+const percentOfNumber: TemplateBuilder = (rng, format) => {
+  const pct = rng.pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80]);
+  const amount = rng.int(1, 10) * 20;
+  const answer = (amount * pct) / 100;
+  return numberQuestion(rng, format, {
+    prompt: `What is ${pct}% of ${amount}?`,
+    answer,
+    explanation: `${pct}% means ${pct}/100. Multiply: (${pct}/100) × ${amount} = ${answer}. (Or find 10% = ${amount / 10} first, then scale.)`,
+    distractors: [amount - answer, amount + answer, Math.round(answer / 10), answer + 10, answer - 10, answer + 5, amount - pct],
+  });
+};
+
+const percentDiscount: TemplateBuilder = (rng, format) => {
+  const price = rng.int(2, 10) * 20;
+  const pct = rng.pick([10, 20, 25, 30, 50, 75]);
+  const discount = (price * pct) / 100;
+  const sale = price - discount;
+  return numberQuestion(rng, format, {
+    prompt: `A jacket costs $${price}. It is ${pct}% off. What is the sale price in dollars?`,
+    answer: sale,
+    explanation: `First find the discount: ${pct}% of $${price} = $${discount}. Then subtract it from the original price: $${price} − $${discount} = $${sale}.`,
+    distractors: [discount, price + discount, sale + 10, sale - 10, price - pct, Math.round(sale / 2), sale + discount],
+  });
+};
+
+const percentChange: TemplateBuilder = (rng, format) => {
+  const base = rng.int(3, 10) * 20;
+  const pct = rng.pick([10, 20, 25, 50]);
+  const change = (base * pct) / 100;
+  const increase = rng.chance(0.5);
+  const next = increase ? base + change : base - change;
+  const direction = increase ? "increase" : "decrease";
+  return numberQuestion(rng, format, {
+    prompt: `The price of a jacket ${increase ? "rises" : "falls"} from $${base} to $${next}. What is the percent ${direction}, as a percentage?`,
+    answer: pct,
+    explanation: `The amount of change is $${change}. Percent change compares the change to the original price: ${change} ÷ ${base} × 100% = ${pct}%.`,
+    distractors: [change, 100 - pct, pct + 5, pct - 5, pct * 2, Math.round((change / next) * 100), base - next],
+  });
+};
+
+/* ----------------------------- Pre-Algebra ----------------------------- */
+
+function signedAddExplanation(a: number, b: number, sum: number): string {
+  if (sum === 0) {
+    return `${signedText(a)} and ${signedText(b)} are opposites, so they cancel. The sum is 0.`;
+  }
+  if (a >= 0 && b >= 0) return `Both numbers are positive: ${a} + ${b} = ${sum}.`;
+  if (a < 0 && b < 0) {
+    return `Both numbers are negative. Add their absolute values (${Math.abs(a)} + ${Math.abs(b)} = ${Math.abs(sum)}) and keep the negative sign: ${signedText(sum)}.`;
+  }
+  const larger = Math.abs(a) >= Math.abs(b) ? a : b;
+  const maxAbs = Math.max(Math.abs(a), Math.abs(b));
+  const minAbs = Math.min(Math.abs(a), Math.abs(b));
+  return `The signs differ. Subtract the smaller absolute value from the larger: ${maxAbs} − ${minAbs} = ${Math.abs(sum)}, and keep the sign of ${signedText(larger)}. The result is ${signedText(sum)}.`;
+}
+
+const integerAddSubtract: TemplateBuilder = (rng, format) => {
+  let a = rng.int(-9, 9);
+  let b = rng.int(-9, 9);
+  while (a === 0) a = rng.int(-9, 9);
+  while (b === 0) b = rng.int(-9, 9);
+  if (a > 0 && b > 0) b = -b;
+  const isSubtract = rng.chance(0.5);
+  const answer = isSubtract ? a - b : a + b;
+  const second = b < 0 ? `(${signedText(b)})` : signedText(b);
+  const prompt = isSubtract
+    ? `What is ${signedText(a)} − ${second}?`
+    : `What is ${signedText(a)} + ${second}?`;
+  const explanation = isSubtract
+    ? `Subtracting ${signedText(b)} is the same as adding ${signedText(-b)}. ${signedAddExplanation(a, -b, answer)}`
+    : signedAddExplanation(a, b, answer);
+  return numberQuestion(rng, format, {
+    prompt,
+    answer,
+    explanation,
+    allowNegative: true,
+    distractors: [a + b, a - b, -a + b, -answer, answer + 1, answer - 1, Math.abs(a) + Math.abs(b), Math.abs(a) - Math.abs(b)],
+  });
+};
+
+const integerMultiplyDivide: TemplateBuilder = (rng, format) => {
+  if (rng.chance(0.45)) {
+    let quotient = rng.int(-9, 9);
+    let divisor = rng.int(-9, 9);
+    while (quotient === 0) quotient = rng.int(-9, 9);
+    while (divisor === 0) divisor = rng.int(-9, 9);
+    if (quotient > 0 && divisor > 0) divisor = -divisor;
+    const dividend = quotient * divisor;
+    const sign = dividend * divisor < 0 ? "negative" : "positive";
+    return numberQuestion(rng, format, {
+      prompt: `What is ${signedText(dividend)} ÷ ${signedText(divisor)}?`,
+      answer: quotient,
+      explanation: `Different signs give a negative quotient; the same signs give a positive one. Here the signs are ${sign === "negative" ? "different" : "the same"}, so ${signedText(dividend)} ÷ ${signedText(divisor)} = ${signedText(quotient)}.`,
+      allowNegative: true,
+      distractors: [-quotient, Math.abs(quotient), quotient + 1, quotient - 1, Math.abs(dividend), quotient + 2],
+    });
+  }
+  let a = rng.int(-9, 9);
+  let b = rng.int(-9, 9);
+  while (a === 0) a = rng.int(-9, 9);
+  while (b === 0) b = rng.int(-9, 9);
+  if (a > 0 && b > 0) b = -b;
+  const answer = a * b;
+  return numberQuestion(rng, format, {
+    prompt: `What is ${signedText(a)} × ${signedText(b)}?`,
+    answer,
+    explanation: `Different signs give a negative product; the same signs give a positive one. ${signedText(a)} × ${signedText(b)} = ${signedText(answer)}.`,
+    allowNegative: true,
+    distractors: [-answer, Math.abs(answer), answer + 1, answer - 1, answer + a, answer - b],
+  });
+};
+
+const absoluteValue: TemplateBuilder = (rng, format) => {
+  let n = rng.int(-12, 12);
+  while (n === 0) n = rng.int(-12, 12);
+  const answer = Math.abs(n);
+  const base = {
+    prompt: `What is |${signedText(n)}|?`,
+    answer,
+    explanation: `Absolute value is the distance from zero on the number line, so it is never negative: |${signedText(n)}| = ${answer}.`,
+    distractors: [n, -answer, answer + 1, answer - 1, 0, -n + (n > 0 ? 1 : 0)],
+  };
+  // The answer itself is never negative, so typed input keeps the numeric keypad.
+  return format === "choice"
+    ? numberQuestion(rng, "choice", { ...base, allowNegative: true })
+    : numberQuestion(rng, "input", base);
+};
+
+const compareIntegers: TemplateBuilder = (rng) => {
+  const a = rng.int(-12, 12);
+  let b = rng.int(-12, 12);
+  if (rng.chance(0.85)) {
+    while (a === b) b = rng.int(-12, 12);
+  } else {
+    b = a;
+  }
+  const op = a < b ? "<" : a > b ? ">" : "=";
+  return {
+    prompt: `Which symbol makes this true? ${signedText(a)} ? ${signedText(b)}`,
+    format: "choice",
+    answerKind: "choice",
+    answer: op,
+    options: rng.shuffle(["<", ">", "="]),
+    explanation:
+      op === "="
+        ? "Both numbers are the same integer, so they are equal: =."
+        : `On a number line, ${signedText(a)} is to the ${op === "<" ? "left" : "right"} of ${signedText(b)}, so ${signedText(a)} ${op} ${signedText(b)}.`,
+  };
+};
+
+const evaluatePower: TemplateBuilder = (rng, format) => {
+  if (rng.chance(0.2)) {
+    const base = rng.int(3, 9);
+    return numberQuestion(rng, format, {
+      prompt: `What is ${base}⁰?`,
+      answer: 1,
+      explanation: `Any nonzero number raised to the power 0 equals 1: ${base}⁰ = 1.`,
+      distractors: [0, base, base - 1, 2, base * base],
+    });
+  }
+  const base = rng.int(2, 6);
+  const exponent = rng.int(2, 4);
+  const answer = base ** exponent;
+  const repeated = Array.from({ length: exponent }, () => String(base)).join(" × ");
+  return numberQuestion(rng, format, {
+    prompt: `What is ${base}${superscript(exponent)}?`,
+    answer,
+    explanation: `${base}${superscript(exponent)} means ${base} multiplied by itself ${exponent} times: ${repeated} = ${answer}.`,
+    distractors: [base * exponent, base ** (exponent - 1), answer + base, answer - 1, base + exponent, answer + 1],
+  });
+};
+
+const negativeExponent: TemplateBuilder = (rng, format) => {
+  const base = rng.int(2, 5);
+  const exponent = rng.int(1, 3);
+  const denominator = base ** exponent;
+  return fractionQuestion(rng, format, {
+    prompt: `What is ${base}⁻${superscript(exponent)}?`,
+    answer: { n: 1, d: denominator },
+    explanation: `A negative exponent means take the reciprocal: ${base}⁻${superscript(exponent)} = 1/${base}${superscript(exponent)} = 1/${denominator}.`,
+    distractors: [
+      { n: denominator, d: 1 },
+      { n: 1, d: base * exponent },
+      { n: 1, d: denominator + 1 },
+      { n: 1, d: Math.max(1, base ** (exponent - 1)) },
+      { n: base, d: denominator },
+      { n: 1, d: denominator * 2 },
+    ],
+  });
+};
+
+const squareRootEvaluate: TemplateBuilder = (rng, format) => {
+  const k = rng.int(2, 12);
+  return numberQuestion(rng, format, {
+    prompt: `What is √${k * k}?`,
+    answer: k,
+    explanation: `√${k * k} asks: what positive number squared gives ${k * k}? Since ${k} × ${k} = ${k * k}, √${k * k} = ${k}.`,
+    distractors: [k * k, k + 1, k - 1, 2 * k, Math.round((k * k) / 2), k + 2],
+  });
+};
+
+const cubeRootEvaluate: TemplateBuilder = (rng, format) => {
+  const k = rng.int(2, 5);
+  return numberQuestion(rng, format, {
+    prompt: `What is ∛${k ** 3}?`,
+    answer: k,
+    explanation: `${k} × ${k} × ${k} = ${k ** 3}, so ∛${k ** 3} = ${k}.`,
+    distractors: [k * k, 3 * k, k + 1, k - 1, k ** 3, k + 2],
+  });
+};
+
+const powerProduct: TemplateBuilder = (rng, format) => {
+  const base = rng.int(2, 5);
+  const e1 = rng.int(2, 3);
+  const e2 = rng.int(2, 3);
+  const answer = base ** (e1 + e2);
+  return numberQuestion(rng, format, {
+    prompt: `What is ${base}${superscript(e1)} × ${base}${superscript(e2)}?`,
+    answer,
+    explanation: `Keep the base and add the exponents: ${base}${superscript(e1)} × ${base}${superscript(e2)} = ${base}${superscript(e1 + e2)} = ${answer}.`,
+    distractors: [base ** (e1 * e2), base ** (e1 + e2 + 1), base ** e1 + base ** e2, answer - base, answer + base, base ** (e1 + e2 - 1)],
+  });
+};
+
+const evaluateExpression: TemplateBuilder = (rng, format) => {
+  const a = rng.int(2, 6);
+  const x = rng.int(2, 7);
+  let b = rng.int(-9, 9);
+  while (b === 0) b = rng.int(-9, 9);
+  const answer = a * x + b;
+  const sign = b >= 0 ? "+" : "−";
+  return numberQuestion(rng, format, {
+    prompt: `Evaluate ${a}x ${sign} ${Math.abs(b)} when x = ${x}.`,
+    answer,
+    explanation: `Substitute x = ${x}: ${a}(${x}) ${sign} ${Math.abs(b)} = ${a * x} ${sign} ${Math.abs(b)} = ${signedText(answer)}.`,
+    allowNegative: true,
+    distractors: [a + x + b, a * x - b, answer + 1, answer - 1, a * (x + b), answer + a],
+  });
+};
+
+const combineLikeTerms: TemplateBuilder = (rng) => {
+  const a = rng.int(2, 8);
+  const b = rng.int(2, 8);
+  const c = rng.int(1, 9);
+  const answer = `${a + b}x + ${c}`;
+  return {
+    prompt: `Simplify: ${a}x + ${c} + ${b}x.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `${a + b}x`,
+        `${a * b}x + ${c}`,
+        `${a + b + 1}x + ${c}`,
+        `${a + b}x + ${c + a}`,
+        `${a + b + c}x`,
+        `${a}x + ${b + c}`,
+      ],
+      rng,
+    ),
+    explanation: `Only like terms can be combined: ${a}x + ${b}x = ${a + b}x. The constant ${c} stays as it is, so the simplified expression is ${answer}.`,
+  };
+};
+
+const distributeExpression: TemplateBuilder = (rng) => {
+  const a = rng.int(2, 7);
+  const b = rng.int(2, 9);
+  const answer = `${a}x + ${a * b}`;
+  return {
+    prompt: `Expand: ${a}(x + ${b}).`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `${a}x + ${b}`,
+        `${a * b}x + ${a * b}`,
+        `${a}x + ${a + b}`,
+        `${a + b}x + ${a * b}`,
+        `${a}x + ${a * b}x`,
+        `${a * b}x + ${a}`,
+      ],
+      rng,
+    ),
+    explanation: `Multiply both terms inside the brackets by ${a}: ${a} · x = ${a}x and ${a} · ${b} = ${a * b}. So ${a}(x + ${b}) = ${answer}.`,
+  };
+};
+
+const solveOneStepEquation: TemplateBuilder = (rng, format) => {
+  const variant = rng.int(0, 3);
+  const a = rng.int(2, 9);
+  let x = rng.int(-9, 9);
+  while (x === 0) x = rng.int(-9, 9);
+  let prompt: string;
+  let explanation: string;
+
+  if (variant === 0) {
+    prompt = `Solve for x: x + ${a} = ${signedText(x + a)}.`;
+    explanation = `Subtract ${a} from both sides: x = ${signedText(x + a)} − ${a} = ${signedText(x)}.`;
+  } else if (variant === 1) {
+    prompt = `Solve for x: x − ${a} = ${signedText(x - a)}.`;
+    explanation = `Add ${a} to both sides: x = ${signedText(x - a)} + ${a} = ${signedText(x)}.`;
+  } else if (variant === 2) {
+    prompt = `Solve for x: ${a}x = ${signedText(a * x)}.`;
+    explanation = `Divide both sides by ${a}: x = ${signedText(a * x)} ÷ ${a} = ${signedText(x)}.`;
+  } else {
+    let quotient = rng.int(-6, 6);
+    while (quotient === 0) quotient = rng.int(-6, 6);
+    x = a * quotient;
+    prompt = `Solve for x: x/${a} = ${signedText(quotient)}.`;
+    explanation = `Multiply both sides by ${a}: x = ${signedText(quotient)} × ${a} = ${signedText(x)}.`;
+  }
+
+  return numberQuestion(rng, format, {
+    prompt,
+    answer: x,
+    explanation,
+    allowNegative: true,
+    distractors: [x + 1, x - 1, -x, x + a, x - a, Math.abs(x), x + 2],
+  });
+};
+
+const solveTwoStepEquation: TemplateBuilder = (rng, format) => {
+  const a = rng.int(2, 7);
+  let x = rng.int(-8, 9);
+  let b = rng.int(-9, 9);
+  while (x === 0) x = rng.int(-8, 9);
+  while (b === 0) b = rng.int(-9, 9);
+  const c = a * x + b;
+  return numberQuestion(rng, format, {
+    prompt: `Solve for x: ${a}x ${b >= 0 ? "+" : "−"} ${Math.abs(b)} = ${signedText(c)}.`,
+    answer: x,
+    explanation: `Isolate the x-term: ${a}x = ${signedText(c)} ${b >= 0 ? "−" : "+"} ${Math.abs(b)} = ${signedText(a * x)}. Divide both sides by ${a}: x = ${signedText(x)}.`,
+    allowNegative: true,
+    distractors: [x + 1, x - 1, -x, x + a, x - 2, c, Math.abs(x)],
+  });
+};
+
+const solveBothSidesEquation: TemplateBuilder = (rng, format) => {
+  const a = rng.int(3, 8);
+  const c = rng.int(1, a - 1);
+  let x = rng.int(-6, 8);
+  let b = rng.int(-9, 9);
+  while (x === 0) x = rng.int(-6, 8);
+  while (b === 0) b = rng.int(-9, 9);
+  const d = (a - c) * x + b;
+  return numberQuestion(rng, format, {
+    prompt: `Solve for x: ${a}x ${b >= 0 ? "+" : "−"} ${Math.abs(b)} = ${c}x ${d >= 0 ? "+" : "−"} ${Math.abs(d)}.`,
+    answer: x,
+    explanation: `Move the x-terms to one side and the constants to the other: ${a}x − ${c}x = ${signedText(d)} − ${signedText(b)}, so ${a - c}x = ${signedText((a - c) * x)}. Divide both sides by ${a - c}: x = ${signedText(x)}.`,
+    allowNegative: true,
+    distractors: [x + 1, x - 1, -x, x + a, x - c, d - b, Math.abs(x)],
+  });
+};
+
+const linearEquationWordProblem: TemplateBuilder = (rng, format) => {
+  const rate = rng.int(2, 7);
+  const start = rng.int(3, 12);
+  const count = rng.int(2, 9);
+  const total = start + rate * count;
+  const savings = rng.chance(0.5);
+  const prompt = savings
+    ? `Mia starts with $${start} and saves $${rate} each week. After how many weeks will she have $${total}?`
+    : `A taxi charges $${start} plus $${rate} per mile. A ride costs $${total}. How many miles was the ride?`;
+  const variable = savings ? "w" : "m";
+  return numberQuestion(rng, format, {
+    prompt,
+    answer: count,
+    explanation: `Let ${variable} be the number of ${savings ? "weeks" : "miles"}. ${rate}${variable} + ${start} = ${total}. Subtract ${start}: ${rate}${variable} = ${rate * count}. Divide by ${rate}: ${variable} = ${count}.`,
+    distractors: [count + 1, count - 1, total - start, rate, start, total, count + rate],
+  });
+};
+
+const slopeFromPoints: TemplateBuilder = (rng) => {
+  const x1 = rng.int(0, 5);
+  const run = rng.int(1, 4);
+  const x2 = x1 + run;
+  const y1 = rng.int(-6, 6);
+  let rise = rng.int(-6, 6);
+  while (y1 === 0 && rise === 0) rise = rng.int(-6, 6);
+  const y2 = y1 + rise;
+  const answer = formatSlope(rise, run);
+  const distractors = [
+    formatSlope(-rise, run),
+    rise !== 0 ? formatSlope(run, rise) : "undefined",
+    formatSlope(rise + 1, run),
+    formatSlope(rise, run + 1),
+    formatSlope(rise, -run) === answer ? "1" : formatSlope(rise, -run),
+    x2 + x1 !== 0 ? formatSlope(y2 + y1, x2 + x1) : "undefined",
+    "0",
+  ];
+  return {
+    prompt: `What is the slope of the line through (${x1}, ${signedText(y1)}) and (${x2}, ${signedText(y2)})?`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(answer, distractors, rng),
+    explanation: `Slope = (y₂ − y₁)/(x₂ − x₁) = (${signedText(y2)} − (${signedText(y1)}))/(${x2} − ${x1}) = ${signedText(rise)}/${run} = ${answer}.`,
+  };
+};
+
+const slopeInterceptParts: TemplateBuilder = (rng, format) => {
+  const slope = rng.int(2, 6) * rng.pick([-1, 1]);
+  let intercept = rng.int(-9, 9);
+  while (intercept === 0) intercept = rng.int(-9, 9);
+  const askSlope = rng.chance(0.5);
+  const answer = askSlope ? slope : intercept;
+  const label = askSlope ? "slope" : "y-intercept";
+  return numberQuestion(rng, format, {
+    prompt: `For the line y = ${signedText(slope)}x ${intercept >= 0 ? "+" : "−"} ${Math.abs(intercept)}, what is the ${label}?`,
+    answer,
+    explanation: `In slope-intercept form y = mx + b, m is the slope and b is the y-intercept. Here m = ${signedText(slope)} and b = ${signedText(intercept)}, so the ${label} is ${signedText(answer)}.`,
+    allowNegative: true,
+    distractors: [slope, intercept, -answer, answer + 1, answer - 1, answer + 2],
+  });
+};
+
+const parallelPerpendicularSlope: TemplateBuilder = (rng) => {
+  let p = rng.int(1, 5);
+  let q = rng.int(2, 6);
+  let guard = 0;
+  while (gcd(p, q) !== 1 && guard < 30) {
+    p = rng.int(1, 5);
+    q = rng.int(2, 6);
+    guard++;
+  }
+  if (gcd(p, q) !== 1) q = p + 1;
+  const sign = rng.pick([-1, 1]);
+  const given = formatSlope(sign * p, q);
+  const perpendicular = formatSlope(-sign * q, p);
+  const askPerpendicular = rng.chance(0.55);
+  const answer = askPerpendicular ? perpendicular : given;
+  return {
+    prompt: `A line has slope ${given}. What is the slope of a line ${askPerpendicular ? "perpendicular" : "parallel"} to it?`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        given,
+        perpendicular,
+        formatSlope(-sign * p, q),
+        formatSlope(sign * q, p),
+        formatSlope(sign * p, q + 1),
+        "0",
+        "1",
+      ],
+      rng,
+    ),
+    explanation: askPerpendicular
+      ? `Perpendicular slopes are negative reciprocals. Flip ${given} to ${formatSlope(sign * q, p)} and change the sign: the perpendicular slope is ${perpendicular}.`
+      : `Parallel lines have the same slope, so a parallel line also has slope ${given}.`,
+  };
+};
+
+/* ------------------------------------------------------------------ */
+/* Quadratics templates                                                */
+/* ------------------------------------------------------------------ */
+
+function distinctNonzeroRoots(rng: Rng, max = 6): [number, number] {
+  let first = rng.int(-max, max);
+  let second = rng.int(-max, max);
+  let guard = 0;
+  while ((first === 0 || second === 0 || first === second) && guard < 80) {
+    first = rng.int(-max, max);
+    second = rng.int(-max, max);
+    guard++;
+  }
+  while (first === 0) first = -1;
+  while (second === 0 || second === first) second = second === 1 ? 2 : 1;
+  return [Math.min(first, second), Math.max(first, second)];
+}
+
+const solveFactoredEquation: TemplateBuilder = (rng) => {
+  const [low, high] = distinctNonzeroRoots(rng, 6);
+  const first = formatLinearFactor(1, -low);
+  const second = formatLinearFactor(1, -high);
+  const factors = rng.shuffle([first, second]);
+  const answer = formatRoots(low, high);
+  return {
+    prompt: `Solve: ${factors[0]}${factors[1]} = 0.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        formatRoots(-low, -high),
+        formatRoots(low, -high),
+        formatRoots(-low, high),
+        formatRoots(low + 1, high),
+        formatRoots(low, high + 1),
+        formatRoots(low, high - 1),
+      ],
+      rng,
+    ),
+    explanation: `Use the zero product property: if a product equals 0, one factor must be 0. ${first} = 0 gives x = ${signedText(low)}, and ${second} = 0 gives x = ${signedText(high)}. The solutions are ${answer}.`,
+  };
+};
+
+const solveSquareRootEquation: TemplateBuilder = (rng, format) => {
+  const k = rng.int(2, 12);
+  if (format === "input") {
+    return numberQuestion(rng, format, {
+      prompt: `If x² = ${k * k} and x > 0, what is x?`,
+      answer: k,
+      explanation: `Take the positive square root of both sides: x = √${k * k} = ${k}.`,
+      distractors: [k * k, k + 1, k - 1, 2 * k, k + 2],
+    });
+  }
+  const answer = formatRoots(-k, k);
+  return {
+    prompt: `Solve: x² = ${k * k}.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `x = ${k}`,
+        `x = ${signedText(-k)}`,
+        formatRoots(-(k * k), k * k),
+        `x = ${k * k}`,
+        formatRoots(-(k - 1), k - 1),
+        formatRoots(-(k + 1), k + 1),
+      ],
+      rng,
+    ),
+    explanation: `Take the square root of both sides. Every positive number has two square roots: x = ±√${k * k} = ±${k}, so ${answer}.`,
+  };
+};
+
+const solveMonicByFactoring: TemplateBuilder = (rng, format) => {
+  const [low, high] = distinctNonzeroRoots(rng, 7);
+  const b = -(low + high);
+  const c = low * high;
+  const expression = formatQuadratic(1, b, c);
+  const factored = `${formatLinearFactor(1, -low)}${formatLinearFactor(1, -high)}`;
+  const answerText = formatRoots(low, high);
+
+  if (format === "input") {
+    return numberQuestion(rng, format, {
+      prompt: `The equation ${expression} = 0 has two solutions. What is the larger solution?`,
+      answer: high,
+      explanation: `Factor: ${expression} = ${factored}. By the zero product property, the solutions are ${answerText}. The larger solution is ${signedText(high)}.`,
+      allowNegative: true,
+      distractors: [low, -low, -high, high + 1, high - 1, low + high],
+    });
+  }
+
+  return {
+    prompt: `Solve by factoring: ${expression} = 0.`,
+    format: "choice",
+    answerKind: "choice",
+    answer: answerText,
+    options: makeStringChoiceOptions(
+      answerText,
+      [
+        formatRoots(-low, -high),
+        formatRoots(low, -high),
+        formatRoots(-low, high),
+        formatRoots(low + 1, high),
+        formatRoots(low, high + 1),
+        formatRoots(low, high - 1),
+      ],
+      rng,
+    ),
+    explanation: `Look for two numbers that multiply to ${signedText(c)} and add to ${signedText(b)}: they are ${signedText(low)} and ${signedText(high)}. So ${expression} = ${factored}. By the zero product property, ${answerText}.`,
+  };
+};
+
+const findCompletingConstant: TemplateBuilder = (rng, format) => {
+  const h = rng.int(1, 7);
+  const b = 2 * h;
+  const answer = h * h;
+  return numberQuestion(rng, format, {
+    prompt: `What number completes the square? x² + ${b}x + ?`,
+    answer,
+    explanation: `Take half of the x-coefficient (${b} ÷ 2 = ${h}) and square it: ${h}² = ${answer}. Then x² + ${b}x + ${answer} = ${formatLinearFactor(1, h)}².`,
+    distractors: [b, h, 2 * h, h * h + 1, h * h - 1, b * b, b * 2],
+  });
+};
+
+const rewriteCompletedSquare: TemplateBuilder = (rng) => {
+  let h = rng.int(-7, 7);
+  while (h === 0) h = rng.int(-7, 7);
+  const expression = formatQuadratic(1, 2 * h, h * h);
+  const answer = `${formatLinearFactor(1, h)}²`;
+  return {
+    prompt: `Write ${expression} in the form (x + h)². Which is correct?`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        `${formatLinearFactor(1, -h)}²`,
+        `${formatLinearFactor(1, 2 * h)}²`,
+        `${formatLinearFactor(1, h)}² + ${h * h}`,
+        `${formatLinearFactor(1, h + 1)}²`,
+        `${formatLinearFactor(1, h - 1)}²`,
+        `${formatLinearFactor(1, 2 * h)}² + ${h * h}`,
+      ],
+      rng,
+    ),
+    explanation: `Half of the x-coefficient ${signedText(2 * h)} is ${signedText(h)}, and squaring it gives ${h * h}, which matches the constant. So ${expression} = ${answer}.`,
+  };
+};
+
+const solveByCompletingSquare: TemplateBuilder = (rng) => {
+  const h = rng.int(1, 5);
+  let m = rng.int(1, 6);
+  while (m === h) m = rng.int(1, 6);
+  const c = h * h - m * m;
+  const expression = formatQuadratic(1, 2 * h, c);
+  const low = -h - m;
+  const high = -h + m;
+  const answer = formatRoots(low, high);
+  return {
+    prompt: `Solve by completing the square: ${expression} = 0.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        formatRoots(h - m, h + m),
+        formatRoots(low, -h + m + 2),
+        formatRoots(low - 2, high),
+        formatRoots(low + 1, high),
+        formatRoots(low, high - 1),
+        formatRoots(-h - m, -h - m + 1),
+      ],
+      rng,
+    ),
+    explanation: `Move the constant: x² + ${2 * h}x = ${signedText(-c)}. Half of ${2 * h} is ${h}, so add ${h * h} to both sides: ${formatLinearFactor(1, h)}² = ${m * m}. Take square roots: x + ${h} = ±${m}, so x = ${signedText(-h)} ± ${m}. That gives ${answer}.`,
+  };
+};
+
+const discriminantValue: TemplateBuilder = (rng, format) => {
+  const a = rng.int(1, 4);
+  let b = rng.int(-7, 7);
+  let c = rng.int(-6, 6);
+  while (b === 0) b = rng.int(-7, 7);
+  while (c === 0) c = rng.int(-6, 6);
+  const answer = b * b - 4 * a * c;
+  return numberQuestion(rng, format, {
+    prompt: `What is the discriminant of ${formatQuadratic(a, b, c)}?`,
+    answer,
+    explanation: `For ${formatQuadratic(a, b, c)}, a = ${a}, b = ${signedText(b)}, and c = ${signedText(c)}. The discriminant is b² − 4ac = (${signedText(b)})² − 4(${a})(${signedText(c)}) = ${b * b} − ${4 * a * c} = ${signedText(answer)}.`,
+    allowNegative: true,
+    distractors: [b * b + 4 * a * c, 4 * a * c - b * b, answer + 1, answer - 1, -answer, b * b],
+  });
+};
+
+const discriminantNature: TemplateBuilder = (rng) => {
+  const variant = rng.pick([0, 1, 2]);
+  let a: number;
+  let b: number;
+  let c: number;
+
+  if (variant === 0) {
+    a = rng.int(1, 3);
+    b = rng.int(1, 6);
+    c = -rng.int(1, 6);
+  } else if (variant === 1) {
+    a = rng.int(1, 3);
+    const k = rng.int(1, 4);
+    b = 2 * a * k;
+    c = a * k * k;
+  } else {
+    a = rng.int(1, 3);
+    b = rng.int(1, 4);
+    c = rng.int(2, 8);
+    let guard = 0;
+    while (b * b - 4 * a * c >= 0 && guard < 80) {
+      c = rng.int(2, 8);
+      guard++;
+    }
+    if (b * b - 4 * a * c >= 0) {
+      a = 1;
+      b = 1;
+      c = 8;
+    }
+  }
+
+  const D = b * b - 4 * a * c;
+  const options = ["Two real solutions", "One real solution", "No real solutions"];
+  const answer = D > 0 ? options[0] : D === 0 ? options[1] : options[2];
+  return {
+    prompt: `How many real solutions does ${formatQuadratic(a, b, c)} = 0 have?`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: rng.shuffle(options),
+    explanation: `The discriminant is b² − 4ac = (${signedText(b)})² − 4(${a})(${signedText(c)}) = ${signedText(D)}. Since the discriminant is ${D > 0 ? "positive" : D === 0 ? "zero" : "negative"}, the equation has ${answer.toLowerCase()}.`,
+  };
+};
+
+const solveByQuadraticFormula: TemplateBuilder = (rng) => {
+  const a = rng.int(1, 3);
+  const [low, high] = distinctNonzeroRoots(rng, 6);
+  const b = -a * (low + high);
+  const c = a * low * high;
+  const discriminant = b * b - 4 * a * c;
+  const sqrtDiscriminant = a * (high - low);
+  const expression = formatQuadratic(a, b, c);
+  const answer = formatRoots(low, high);
+  return {
+    prompt: `Use the quadratic formula to solve ${expression} = 0.`,
+    format: "choice",
+    answerKind: "choice",
+    answer,
+    options: makeStringChoiceOptions(
+      answer,
+      [
+        formatRoots(-low, -high),
+        formatRoots(low, -high),
+        formatRoots(-low, high),
+        formatRoots(low + 1, high),
+        formatRoots(low, high + 1),
+        formatRoots(low, high - 1),
+      ],
+      rng,
+    ),
+    explanation: `Here a = ${a}, b = ${signedText(b)}, and c = ${signedText(c)}. The discriminant is b² − 4ac = ${discriminant}, and √${discriminant} = ${sqrtDiscriminant}. The quadratic formula gives x = (−b ± √D)/(2a) = (${signedText(-b)} ± ${sqrtDiscriminant})/${2 * a}, which simplifies to ${answer}.`,
+  };
+};
+
+/* ------------------------------------------------------------------ */
 /* Registry                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -1627,6 +2709,54 @@ const builders: Record<string, TemplateEntry> = {
   limitFactorDiffSquares: { skillId: "calc.limit.factor", formats: ["choice", "input"], build: limitFactorDiffSquares },
   limitFactorTrinomial: { skillId: "calc.limit.factor", formats: ["choice", "input"], build: limitFactorTrinomial },
   limitByRationalizing: { skillId: "calc.limit.rationalize", formats: ["choice", "input"], build: limitByRationalizing },
+
+  // Decimals & percents
+  decimalAdd: { skillId: "dec.operations.add-sub", formats: ["choice", "input"], build: decimalAdd },
+  decimalSubtract: { skillId: "dec.operations.add-sub", formats: ["choice", "input"], build: decimalSubtract },
+  decimalMultiply: { skillId: "dec.operations.multiply", formats: ["choice", "input"], build: decimalMultiply },
+  compareDecimals: { skillId: "dec.compare", formats: ["choice"], build: compareDecimals },
+  fractionToDecimal: { skillId: "pre.convert.forms", formats: ["choice", "input"], build: fractionToDecimal },
+  decimalToPercent: { skillId: "pre.convert.forms", formats: ["choice"], build: decimalToPercent },
+  percentToFraction: { skillId: "pre.convert.forms", formats: ["choice", "input"], build: percentToFraction },
+  fractionToPercent: { skillId: "pre.convert.forms", formats: ["choice"], build: fractionToPercent },
+  simplifyRatio: { skillId: "pre.ratios.simplify", formats: ["choice"], build: simplifyRatio },
+  unitRate: { skillId: "pre.ratios.unit-rate", formats: ["choice", "input"], build: unitRate },
+  solveProportion: { skillId: "pre.proportions.solve", formats: ["choice", "input"], build: solveProportion },
+  percentOfNumber: { skillId: "pre.percents.of-amount", formats: ["choice", "input"], build: percentOfNumber },
+  percentDiscount: { skillId: "pre.percents.change", formats: ["choice", "input"], build: percentDiscount },
+  percentChange: { skillId: "pre.percents.change", formats: ["choice", "input"], build: percentChange },
+
+  // Pre-Algebra
+  integerAddSubtract: { skillId: "pre.integers.operations", formats: ["choice", "input"], build: integerAddSubtract },
+  integerMultiplyDivide: { skillId: "pre.integers.operations", formats: ["choice", "input"], build: integerMultiplyDivide },
+  absoluteValue: { skillId: "pre.integers.absolute-value", formats: ["choice", "input"], build: absoluteValue },
+  compareIntegers: { skillId: "pre.integers.absolute-value", formats: ["choice"], build: compareIntegers },
+  evaluatePower: { skillId: "pre.exponents.evaluate", formats: ["choice", "input"], build: evaluatePower },
+  negativeExponent: { skillId: "pre.exponents.negative", formats: ["choice", "input"], build: negativeExponent },
+  squareRootEvaluate: { skillId: "pre.exponents.evaluate", formats: ["choice", "input"], build: squareRootEvaluate },
+  cubeRootEvaluate: { skillId: "pre.exponents.evaluate", formats: ["choice", "input"], build: cubeRootEvaluate },
+  powerProduct: { skillId: "pre.exponents.evaluate", formats: ["choice", "input"], build: powerProduct },
+  evaluateExpression: { skillId: "pre.expressions.evaluate", formats: ["choice", "input"], build: evaluateExpression },
+  combineLikeTerms: { skillId: "pre.expressions.simplify", formats: ["choice"], build: combineLikeTerms },
+  distributeExpression: { skillId: "pre.expressions.simplify", formats: ["choice"], build: distributeExpression },
+  solveOneStepEquation: { skillId: "pre.equations.one-two-step", formats: ["choice", "input"], build: solveOneStepEquation },
+  solveTwoStepEquation: { skillId: "pre.equations.one-two-step", formats: ["choice", "input"], build: solveTwoStepEquation },
+  linearEquationWordProblem: { skillId: "pre.equations.one-two-step", formats: ["choice", "input"], build: linearEquationWordProblem },
+  solveBothSidesEquation: { skillId: "pre.equations.both-sides", formats: ["choice", "input"], build: solveBothSidesEquation },
+  slopeFromPoints: { skillId: "pre.lines.slope", formats: ["choice"], build: slopeFromPoints },
+  slopeInterceptParts: { skillId: "pre.lines.slope-intercept", formats: ["choice", "input"], build: slopeInterceptParts },
+  parallelPerpendicularSlope: { skillId: "pre.lines.slope-intercept", formats: ["choice"], build: parallelPerpendicularSlope },
+
+  // Quadratics
+  solveFactoredEquation: { skillId: "quad.zero-product", formats: ["choice"], build: solveFactoredEquation },
+  solveSquareRootEquation: { skillId: "quad.square-roots", formats: ["choice", "input"], build: solveSquareRootEquation },
+  solveMonicByFactoring: { skillId: "quad.solve-factoring", formats: ["choice", "input"], build: solveMonicByFactoring },
+  findCompletingConstant: { skillId: "quad.complete-square", formats: ["choice", "input"], build: findCompletingConstant },
+  rewriteCompletedSquare: { skillId: "quad.complete-square", formats: ["choice"], build: rewriteCompletedSquare },
+  solveByCompletingSquare: { skillId: "quad.complete-square", formats: ["choice"], build: solveByCompletingSquare },
+  discriminantValue: { skillId: "quad.discriminant", formats: ["choice", "input"], build: discriminantValue },
+  discriminantNature: { skillId: "quad.discriminant", formats: ["choice"], build: discriminantNature },
+  solveByQuadraticFormula: { skillId: "quad.formula", formats: ["choice"], build: solveByQuadraticFormula },
 };
 
 export const templates: Record<string, QuestionTemplate> = Object.fromEntries(

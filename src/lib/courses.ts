@@ -189,6 +189,81 @@ const fractionLessons: LessonDef[] = [
   ])),
 ];
 
+const decimalsLessons: LessonDef[] = [
+  lesson("decimals-percents", "decimal-operations", "01", "Decimals, point taken", "Add, subtract, multiply, and compare decimals without losing the decimal point.", 6, assertTen([
+    { template: "decimalAdd", format: "choice", count: 1 },
+    { template: "decimalAdd", format: "input", count: 2 },
+    { template: "decimalSubtract", format: "choice", count: 1 },
+    { template: "decimalSubtract", format: "input", count: 2 },
+    { template: "decimalMultiply", format: "choice", count: 2 },
+    { template: "compareDecimals", format: "choice", count: 2 },
+  ])),
+  lesson("decimals-percents", "fractions-decimals-percents", "02", "Three faces of a number", "Move smoothly between fractions, decimals, and percentages.", 6, assertTen([
+    { template: "fractionToDecimal", format: "choice", count: 1 },
+    { template: "fractionToDecimal", format: "input", count: 2 },
+    { template: "decimalToPercent", format: "choice", count: 2 },
+    { template: "percentToFraction", format: "choice", count: 1 },
+    { template: "percentToFraction", format: "input", count: 2 },
+    { template: "fractionToPercent", format: "choice", count: 2 },
+  ])),
+  lesson("decimals-percents", "ratios-and-rates", "03", "Ratios, rates & proportions", "Simplify ratios, find unit rates, and solve proportions with cross-multiplication.", 6, assertTen([
+    { template: "simplifyRatio", format: "choice", count: 2 },
+    { template: "unitRate", format: "choice", count: 1 },
+    { template: "unitRate", format: "input", count: 2 },
+    { template: "solveProportion", format: "choice", count: 2 },
+    { template: "solveProportion", format: "input", count: 3 },
+  ])),
+  lesson("decimals-percents", "percents-in-real-life", "04", "Percents in real life", "Find a percent of an amount, take a discount, and measure percent change.", 7, assertTen([
+    { template: "percentOfNumber", format: "choice", count: 1 },
+    { template: "percentOfNumber", format: "input", count: 3 },
+    { template: "percentDiscount", format: "input", count: 3 },
+    { template: "percentChange", format: "choice", count: 1 },
+    { template: "percentChange", format: "input", count: 2 },
+  ])),
+];
+
+const preAlgebraLessons: LessonDef[] = [
+  lesson("pre-algebra", "integers-and-number-line", "01", "Integers & the number line", "Add, subtract, multiply, and divide signed numbers—and keep absolute value straight.", 6, assertTen([
+    { template: "integerAddSubtract", format: "choice", count: 1 },
+    { template: "integerAddSubtract", format: "input", count: 2 },
+    { template: "integerMultiplyDivide", format: "choice", count: 1 },
+    { template: "integerMultiplyDivide", format: "input", count: 2 },
+    { template: "absoluteValue", format: "choice", count: 1 },
+    { template: "absoluteValue", format: "input", count: 1 },
+    { template: "compareIntegers", format: "choice", count: 2 },
+  ])),
+  lesson("pre-algebra", "exponents-and-roots", "02", "Exponents & roots", "Evaluate powers, flip negative exponents into reciprocals, and pull perfect squares and cubes.", 6, assertTen([
+    { template: "evaluatePower", format: "choice", count: 1 },
+    { template: "evaluatePower", format: "input", count: 2 },
+    { template: "negativeExponent", format: "choice", count: 1 },
+    { template: "negativeExponent", format: "input", count: 2 },
+    { template: "squareRootEvaluate", format: "choice", count: 1 },
+    { template: "squareRootEvaluate", format: "input", count: 1 },
+    { template: "cubeRootEvaluate", format: "input", count: 1 },
+    { template: "powerProduct", format: "choice", count: 1 },
+  ])),
+  lesson("pre-algebra", "expressions-and-like-terms", "03", "Expressions, simplified", "Evaluate expressions, combine like terms, and distribute without dropping a sign.", 6, assertTen([
+    { template: "evaluateExpression", format: "input", count: 4 },
+    { template: "combineLikeTerms", format: "choice", count: 3 },
+    { template: "distributeExpression", format: "choice", count: 3 },
+  ])),
+  lesson("pre-algebra", "linear-equations", "04", "Solving linear equations", "One step, two steps, variables on both sides, and a few word problems.", 7, assertTen([
+    { template: "solveOneStepEquation", format: "choice", count: 1 },
+    { template: "solveOneStepEquation", format: "input", count: 2 },
+    { template: "solveTwoStepEquation", format: "choice", count: 1 },
+    { template: "solveTwoStepEquation", format: "input", count: 2 },
+    { template: "solveBothSidesEquation", format: "choice", count: 1 },
+    { template: "solveBothSidesEquation", format: "input", count: 1 },
+    { template: "linearEquationWordProblem", format: "input", count: 2 },
+  ])),
+  lesson("pre-algebra", "slope-and-lines", "05", "Slope & straight lines", "Read slope and intercepts from points and equations, and use parallel/perpendicular rules.", 7, assertTen([
+    { template: "slopeFromPoints", format: "choice", count: 3 },
+    { template: "slopeInterceptParts", format: "choice", count: 1 },
+    { template: "slopeInterceptParts", format: "input", count: 3 },
+    { template: "parallelPerpendicularSlope", format: "choice", count: 3 },
+  ])),
+];
+
 const algebraLessons: LessonDef[] = [
   lesson("algebra", "polynomials-and-factoring", "01", "Polynomials & first factors", "Multiply binomials, spot special products, and factor your first quadratics.", 7, assertTen([
     { template: "polyMultiply", format: "choice", count: 2 },
@@ -221,6 +296,28 @@ const algebraLessons: LessonDef[] = [
     { template: "limitFactorTrinomial", format: "input", count: 1 },
     { template: "limitByRationalizing", format: "choice", count: 1 },
     { template: "limitByRationalizing", format: "input", count: 2 },
+  ])),
+];
+
+const quadraticsLessons: LessonDef[] = [
+  lesson("quadratics", "solve-by-factoring-and-roots", "01", "Zero product, square roots", "Solve equations that are already factored, handle x² = k, and factor monic quadratics to find both solutions.", 7, assertTen([
+    { template: "solveFactoredEquation", format: "choice", count: 2 },
+    { template: "solveSquareRootEquation", format: "choice", count: 2 },
+    { template: "solveSquareRootEquation", format: "input", count: 1 },
+    { template: "solveMonicByFactoring", format: "choice", count: 3 },
+    { template: "solveMonicByFactoring", format: "input", count: 2 },
+  ])),
+  lesson("quadratics", "complete-the-square", "02", "Complete the square", "Turn x² + bx into a perfect square, rewrite perfect-square trinomials, and solve by completing the square.", 7, assertTen([
+    { template: "findCompletingConstant", format: "choice", count: 1 },
+    { template: "findCompletingConstant", format: "input", count: 3 },
+    { template: "rewriteCompletedSquare", format: "choice", count: 3 },
+    { template: "solveByCompletingSquare", format: "choice", count: 3 },
+  ])),
+  lesson("quadratics", "quadratic-formula", "03", "The quadratic formula", "Use the discriminant to count real solutions and the quadratic formula to solve any quadratic.", 7, assertTen([
+    { template: "discriminantValue", format: "choice", count: 1 },
+    { template: "discriminantValue", format: "input", count: 3 },
+    { template: "discriminantNature", format: "choice", count: 3 },
+    { template: "solveByQuadraticFormula", format: "choice", count: 3 },
   ])),
 ];
 
@@ -326,10 +423,111 @@ export const topics: TopicDef[] = [
     },
   },
   {
-    id: "algebra",
-    slug: "algebra",
+    id: "decimals-percents",
+    slug: "decimals-percents",
     order: 3,
     number: "03",
+    title: "Decimals & percents",
+    kicker: "Then",
+    tagline: "Points, parts, and percentages.",
+    description:
+      "Work confidently with decimals, convert between fractions, decimals, and percents, simplify ratios, find unit rates, and handle discounts and percent change.",
+    longDescription: [
+      "Decimals, fractions, and percentages are three ways of writing the same amount. Once you can move between them without hesitating, recipes, prices, test scores, and statistics stop looking like three different languages.",
+      "This topic starts by lining up decimal points for arithmetic, then connects decimals to fractions and percents. You will finish with ratios, unit rates, proportions, and the percent calculations that show up in everyday life.",
+    ],
+    objectives: [
+      "Add, subtract, multiply, and compare decimals using place value.",
+      "Convert fluently between fractions, decimals, and percentages.",
+      "Simplify ratios, find unit rates, and solve proportions by cross-multiplying.",
+      "Calculate a percent of an amount, a discount, and a percent increase or decrease.",
+    ],
+    lessons: decimalsLessons,
+    sample: {
+      prompt: "What is 25% of 80?",
+      work: "Write 25% as 0.25, then multiply: 0.25 × 80 = 20.",
+      answer: "20",
+    },
+    faqs: [
+      {
+        question: "Why do decimals come after fractions?",
+        answer:
+          "Converting 3/4 to 0.75 or 75% asks you to divide and multiply, and reducing 25/100 to 1/4 uses fraction simplification. Fractions first makes this topic much smoother.",
+      },
+      {
+        question: "How do I remember which way to move the decimal point?",
+        answer:
+          "Percent means 'per 100'. Decimal to percent multiplies by 100 (the point moves two places right); percent to decimal divides by 100 (the point moves two places left).",
+      },
+      {
+        question: "What if I type 2.5 instead of 2.50 for a money answer?",
+        answer:
+          "Both are accepted. Decimal answers are checked by value, so trailing zeros and leading zeros do not matter.",
+      },
+    ],
+    theme: {
+      accent: "#D98A00",
+      accentDeep: "#875400",
+      soft: "#FFF0C8",
+      mid: "#FFD776",
+    },
+  },
+  {
+    id: "pre-algebra",
+    slug: "pre-algebra",
+    order: 4,
+    number: "04",
+    title: "Pre-Algebra",
+    kicker: "Then",
+    tagline: "Integers, powers, equations, and lines.",
+    description:
+      "Learn signed number arithmetic, exponents and roots, algebraic expressions, one- and two-step linear equations, variables on both sides, and slope.",
+    longDescription: [
+      "Algebra starts the moment letters stand in for numbers. Before factoring quadratics, though, you need to be fluent with negative numbers, powers and roots, and the basic moves for simplifying and solving equations.",
+      "This topic covers those foundations in five focused lessons. You will work with the number line, evaluate and simplify expressions, isolate x on both sides of an equation, and read slope and intercepts from straight lines.",
+    ],
+    objectives: [
+      "Add, subtract, multiply, and divide signed integers, and evaluate absolute values.",
+      "Evaluate powers and roots, including negative exponents and the product rule.",
+      "Evaluate, combine, and expand algebraic expressions.",
+      "Solve one-step, two-step, and variables-on-both-sides linear equations.",
+      "Compute slope from two points and read slope and y-intercept from y = mx + b.",
+    ],
+    lessons: preAlgebraLessons,
+    sample: {
+      prompt: "Solve for x: 3x − 7 = 14.",
+      work: "Add 7 to both sides: 3x = 21. Divide both sides by 3: x = 7.",
+      answer: "x = 7",
+    },
+    faqs: [
+      {
+        question: "I keep losing minus signs. What helps?",
+        answer:
+          "Slow down on the sign rule: different signs give a negative product or quotient, the same signs give a positive one. The feedback explanations repeat the rule every time it matters.",
+      },
+      {
+        question: "Do I need to memorise the slope formula?",
+        answer:
+          "It helps: slope = (y₂ − y₁)/(x₂ − x₁), or rise over run. The lesson asks you to apply it to points, then connects it to y = mx + b.",
+      },
+      {
+        question: "Why are variables on both sides in the same topic?",
+        answer:
+          "The move is always the same: collect the variable terms on one side and the constants on the other. It is a natural extension of two-step equations, not a separate skill.",
+      },
+    ],
+    theme: {
+      accent: "#7A4DE8",
+      accentDeep: "#5330B0",
+      soft: "#E9E1FF",
+      mid: "#C6B4FF",
+    },
+  },
+  {
+    id: "algebra",
+    slug: "algebra",
+    order: 5,
+    number: "05",
     title: "Algebra bridge",
     kicker: "Then",
     tagline: "From factoring to your first limit.",
@@ -373,6 +571,56 @@ export const topics: TopicDef[] = [
       accentDeep: "#0A6350",
       soft: "#D6F2E5",
       mid: "#8FDCC2",
+    },
+  },
+  {
+    id: "quadratics",
+    slug: "quadratics",
+    order: 6,
+    number: "06",
+    title: "Quadratics",
+    kicker: "Then",
+    tagline: "Factor, complete, and solve.",
+    description:
+      "Solve quadratic equations three ways: by factoring with the zero product property, by taking square roots and completing the square, and with the quadratic formula and discriminant.",
+    longDescription: [
+      "A quadratic equation has an x² term, which means it can have two solutions. Factoring is the fastest way in when the numbers cooperate; square roots handle x² = k directly; completing the square works every time and reveals where the quadratic formula comes from.",
+      "This topic builds on the factoring from Algebra bridge. You will use the zero product property, complete perfect-square trinomials, compute the discriminant to count real solutions, and substitute into the quadratic formula.",
+    ],
+    objectives: [
+      "Use the zero product property to solve equations that are already factored.",
+      "Solve x² = k with both the positive and negative square roots.",
+      "Complete the square and solve quadratic equations by taking square roots.",
+      "Evaluate the discriminant and use the quadratic formula to find both solutions.",
+    ],
+    lessons: quadraticsLessons,
+    sample: {
+      prompt: "Solve x² − 5x + 6 = 0.",
+      work: "Factor: (x − 2)(x − 3) = 0. By the zero product property, x − 2 = 0 or x − 3 = 0, so x = 2 or x = 3.",
+      answer: "x = 2 or x = 3",
+    },
+    faqs: [
+      {
+        question: "Why does x² = 49 have two solutions?",
+        answer:
+          "Both 7 and −7 square to 49. The square root symbol √49 means the positive root, 7, but an equation x² = 49 needs both signs: x = ±7.",
+      },
+      {
+        question: "When should I use the quadratic formula instead of factoring?",
+        answer:
+          "Factoring is quick when the numbers are nice. The quadratic formula always works, and the discriminant tells you how many real solutions to expect before you compute them.",
+      },
+      {
+        question: "Do I need Algebra bridge before this topic?",
+        answer:
+          "Yes. Factoring monic and non-monic quadratics, special products, and simplifying square roots are all used here, which is why Algebra bridge comes first.",
+      },
+    ],
+    theme: {
+      accent: "#C43D7C",
+      accentDeep: "#8C2456",
+      soft: "#FCE0EC",
+      mid: "#F5A9C8",
     },
   },
 ];

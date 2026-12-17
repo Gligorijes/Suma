@@ -92,7 +92,7 @@ export default function AccountPage() {
                   No account? No problem.
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-                  All 16 lessons across three topics, XP, skill mastery, and your streak work
+                  All 28 lessons across six topics, XP, skill mastery, and your streak work
                   exactly the same. Progress is saved in this browser&apos;s local storage under one
                   small key.
                 </p>
@@ -125,8 +125,9 @@ export default function AccountPage() {
 
             <p className="px-1 text-xs leading-relaxed text-ink-soft">
               Syncing is deliberately simple: when two copies of your progress meet, Suma keeps the
-              higher XP, the best score per lesson, every completed lesson, and the most recent
-              streak. Your local browser progress is merged on sign-in, never replaced.
+              higher XP, the best score per lesson, every completed lesson, the strongest skill
+              evidence, and the most recent streak. Your local browser progress is merged on
+              sign-in, never replaced.
             </p>
           </div>
         </div>

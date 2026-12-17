@@ -46,29 +46,33 @@ export function CourseMap() {
   const percent = Math.round((completed / total) * 100);
   const next = state.nextLesson;
 
+  const nextTopicSlug = next?.entry.topic.slug ?? null;
+  const openingByBoundary: Record<number, string> = {
+    6: "Arithmetic unlocked. Fractions is open.",
+    12: "Fractions unlocked. Decimals & percents is open.",
+    16: "Decimals & percents complete. Pre-Algebra is open.",
+    21: "Pre-Algebra complete. The Algebra bridge is open.",
+    25: "Algebra bridge complete. Quadratics is open.",
+  };
   const headline = !ready
     ? "Opening your trail…"
     : completed === 0
       ? "Your trail starts here."
       : state.allComplete
-        ? "All sixteen lessons done. Impressive."
-        : next && next.entry.topic.slug === "fractions" && completed <= 6
-          ? "Arithmetic unlocked. Fractions is open."
-          : next && next.entry.topic.slug === "fractions"
-            ? "Fractions are clicking. Keep going."
-            : next && next.entry.topic.slug === "arithmetic"
-              ? completed > 0
-                ? "You're building your arithmetic foundation."
-                : "Your trail starts here."
-              : next && next.entry.topic.slug === "algebra"
-                ? "You're in the algebra bridge now."
-                : `${completed} lessons down. Keep the streak alive.`;
+        ? "All twenty-eight lessons done. Impressive."
+        : openingByBoundary[completed] && nextTopicSlug
+          ? openingByBoundary[completed]
+          : next && next.entry.topic.slug === "arithmetic"
+            ? "You're building your arithmetic foundation."
+            : next
+              ? `You're in ${next.entry.topic.title} now.`
+              : `${completed} lessons down. Keep the streak alive.`;
 
   const subline = !ready
     ? "Loading your saved progress from this browser."
     : next
       ? `Up next: ${next.entry.topic.title} · Lesson ${next.entry.lesson.number} — ${next.entry.lesson.title}`
-      : "You've finished every lesson in all three topics. Replay any of them for fresh questions and XP.";
+      : "You've finished every lesson in all six topics. Replay any of them for fresh questions and XP.";
 
   return (
     <div>

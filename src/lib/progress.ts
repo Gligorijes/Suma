@@ -4,6 +4,7 @@ import {
   getPreviousTopic,
   getTopicBySlug,
   lessonHref,
+  topics,
   type LessonDef,
   type LessonWithContext,
   type TopicDef,
@@ -455,21 +456,45 @@ export interface CourseState {
 }
 
 export function getCourseState(progress: Progress): CourseState {
+  const topicDone = new Map<string, boolean>();
+  const topicStarted = new Map<string, boolean>();
+  for (const topic of topics) {
+    const ids = topic.lessons.map((item) => item.id);
+    topicDone.set(topic.slug, ids.every((id) => Boolean(progress.lessons[id]?.completed)));
+    topicStarted.set(topic.slug, ids.some((id) => Boolean(progress.lessons[id]?.completed)));
+  }
+
   const statuses: LessonStatus[] = [];
-  let allPriorCompleted = true;
-  let firstIncompletePrior: LessonWithContext | null = null;
+  let currentTopicSlug: string | null = null;
+  let priorInTopicComplete = true;
+  let firstIncompleteGlobal: LessonWithContext | null = null;
 
   for (const entry of ALL_LESSONS) {
+    const { topic } = entry;
+    if (topic.slug !== currentTopicSlug) {
+      currentTopicSlug = topic.slug;
+      priorInTopicComplete = true;
+    }
+
+    const allPriorTopicsComplete = topics
+      .filter((item) => item.order < topic.order)
+      .every((item) => topicDone.get(item.slug) === true);
+    // A topic that was already started stays open. That keeps saved progress
+    // valid if new topics are inserted earlier in the map in a later release.
+    const topicUnlocked =
+      topic.order === 1 ||
+      allPriorTopicsComplete ||
+      topicStarted.get(topic.slug) === true;
+
     const saved = progress.lessons[entry.lesson.id];
     const completed = Boolean(saved?.completed);
-    const unlocked = completed || allPriorCompleted;
-    const isNext = !completed && allPriorCompleted;
-    const lockReason: LessonStatus["lockReason"] =
-      unlocked || !firstIncompletePrior
-        ? null
-        : firstIncompletePrior.topic.slug !== entry.topic.slug
-          ? "topic"
-          : "lesson";
+    const unlocked = completed || (topicUnlocked && priorInTopicComplete);
+    const isNext = !completed && unlocked && priorInTopicComplete;
+    const lockReason: LessonStatus["lockReason"] = unlocked
+      ? null
+      : topicUnlocked
+        ? "lesson"
+        : "topic";
 
     statuses.push({
       entry,
@@ -478,13 +503,13 @@ export function getCourseState(progress: Progress): CourseState {
       bestAccuracy: saved ? saved.bestAccuracy : null,
       isNext,
       lockReason,
-      requiredEntry: unlocked ? null : firstIncompletePrior,
+      requiredEntry: unlocked ? null : firstIncompleteGlobal,
     });
 
-    if (!completed && firstIncompletePrior === null) {
-      firstIncompletePrior = entry;
+    if (!completed && firstIncompleteGlobal === null) {
+      firstIncompleteGlobal = entry;
     }
-    if (!completed) allPriorCompleted = false;
+    if (!completed) priorInTopicComplete = false;
   }
 
   const completedCount = statuses.filter((status) => status.completed).length;
@@ -517,19 +542,31 @@ export function getTopicAction(progress: Progress, topicSlug: string): TopicActi
   const firstStatus = topicStatuses[0];
   if (!firstStatus) return null;
 
-  if (!firstStatus.unlocked && firstStatus.requiredEntry) {
-    const required = firstStatus.requiredEntry;
-    const blockingTopic = getPreviousTopic(topicSlug) ?? required.topic;
+  const topicOpen = topicStatuses.some((status) => status.unlocked);
+  if (!topicOpen) {
+    const required = firstStatus.requiredEntry ?? state.nextLesson?.entry ?? null;
+    const blockingTopic = getPreviousTopic(topicSlug) ?? required?.topic ?? null;
+    if (!required) {
+      return {
+        kind: "locked",
+        label: "Continue learning",
+        href: "/learn",
+        note: blockingTopic ? `Unlocks after you finish ${blockingTopic.title}` : null,
+        lockedByTopic: blockingTopic,
+      };
+    }
     return {
       kind: "locked",
       label: `Continue ${required.topic.title}`,
       href: lessonHref(required.topic.slug, required.lesson.slug),
-      note: `Unlocks after you finish ${blockingTopic.title}`,
+      note: blockingTopic ? `Unlocks after you finish ${blockingTopic.title}` : null,
       lockedByTopic: blockingTopic,
     };
   }
 
-  const nextInTopic = topicStatuses.find((status) => !status.completed);
+  const nextInTopic =
+    topicStatuses.find((status) => !status.completed && status.unlocked) ??
+    topicStatuses.find((status) => !status.completed);
   if (nextInTopic) {
     const started = topicStatuses.some((status) => status.completed);
     return {

@@ -103,10 +103,10 @@ export function SiteHeader() {
           className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream shadow-[0_8px_0_rgba(21,32,51,0.12)] md:hidden"
         >
           <nav aria-label="Mobile" className="mx-auto grid max-w-6xl gap-1.5 px-4 py-4 sm:px-6">
-            <MobileLink href="/learn" icon={<Map size={19} aria-hidden="true" />} title="Course map" subtitle="16 lessons, unlocked in order" active={pathname === "/learn"} />
-            <MobileLink href="/skills" icon={<Target size={19} aria-hidden="true" />} title="Skill map" subtitle="28 skills and their prerequisites" active={pathname === "/skills"} />
+            <MobileLink href="/learn" icon={<Map size={19} aria-hidden="true" />} title="Course map" subtitle="28 lessons, unlocked in order" active={pathname === "/learn"} />
+            <MobileLink href="/skills" icon={<Target size={19} aria-hidden="true" />} title="Skill map" subtitle="53 skills and their prerequisites" active={pathname === "/skills"} />
             <MobileLink href="/checkup" icon={<Sparkles size={19} aria-hidden="true" />} title="Check-up" subtitle="Find the gap behind a limit" active={pathname === "/checkup"} />
-            <MobileLink href="/topics" icon={<List size={19} aria-hidden="true" />} title="Topics" subtitle="Arithmetic, Fractions, Algebra bridge" active={pathname.startsWith("/topics")} />
+            <MobileLink href="/topics" icon={<List size={19} aria-hidden="true" />} title="Topics" subtitle="Six topics, from arithmetic to quadratics" active={pathname.startsWith("/topics")} />
             <MobileLink
               href="/account"
               icon={<UserRound size={19} aria-hidden="true" />}

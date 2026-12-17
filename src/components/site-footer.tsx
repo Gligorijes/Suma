@@ -8,7 +8,10 @@ const exploreLinks = [
   { href: "/topics", label: "All topics" },
   { href: "/topics/arithmetic", label: "Arithmetic" },
   { href: "/topics/fractions", label: "Fractions" },
+  { href: "/topics/decimals-percents", label: "Decimals & percents" },
+  { href: "/topics/pre-algebra", label: "Pre-Algebra" },
   { href: "/topics/algebra", label: "Algebra bridge" },
+  { href: "/topics/quadratics", label: "Quadratics" },
 ];
 
 const moreLinks = [
@@ -30,6 +33,7 @@ export function SiteFooter() {
                 Free forever—no ads, no paywall, no account required.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
+                <span className="chip border-paper/40 bg-transparent text-paper">28 lessons</span>
                 <span className="chip border-paper/40 bg-transparent text-paper">10 questions a lesson</span>
                 <span className="chip border-paper/40 bg-transparent text-paper">0 ads</span>
               </div>

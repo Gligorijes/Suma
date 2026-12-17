@@ -24,7 +24,7 @@ import { useApp } from "@/components/app-provider";
 import { FractionBar } from "@/components/fraction-bar";
 import { MathText } from "@/components/math-text";
 import { getLessonById, getNextLesson, getPreviousTopic, lessonHref } from "@/lib/courses";
-import { hasAnswerInput } from "@/lib/engine/check-answer";
+import { hasAnswerInput, sanitizeTypedAnswer } from "@/lib/engine/check-answer";
 import { generateLessonQuestions } from "@/lib/engine/generator";
 import {
   continueLesson,
@@ -417,15 +417,22 @@ function QuestionView({
       ? "Pick one answer"
       : item.answerKind === "fraction"
         ? "Type a fraction"
-        : "Type the answer";
-
-  function handleTypedChange(value: string) {
-    if (item.answerKind === "integer") {
-      onInput(value.replace(/[^\d]/g, "").slice(0, 7));
-    } else {
-      onInput(value.replace(/[^\d/\s]/g, "").slice(0, 11));
-    }
-  }
+        : item.answerKind === "decimal"
+          ? "Type a decimal"
+          : item.inputMode === "text"
+            ? "Type an integer"
+            : "Type the answer";
+  const inputMode =
+    item.inputMode ?? (item.answerKind === "integer" ? "numeric" : "text");
+  const placeholder =
+    item.placeholder ??
+    (item.answerKind === "fraction"
+      ? "3/4"
+      : item.answerKind === "decimal"
+        ? "0.75"
+        : inputMode === "text"
+          ? "-7"
+          : "42");
 
   return (
     <div className="animate-fade-up">
@@ -473,17 +480,17 @@ function QuestionView({
               name="answer"
               type="text"
               value={input}
-              onChange={(event) => handleTypedChange(event.target.value)}
+              onChange={(event) => onInput(sanitizeTypedAnswer(item, event.target.value))}
               disabled={feedback !== null}
-              inputMode={item.answerKind === "integer" ? "numeric" : "text"}
-              pattern={item.answerKind === "integer" ? "[0-9]*" : undefined}
+              inputMode={inputMode}
+              pattern={item.answerKind === "integer" && inputMode === "numeric" ? "[0-9]*" : undefined}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
               enterKeyHint="done"
-              maxLength={item.answerKind === "integer" ? 7 : 11}
-              placeholder={item.placeholder ?? (item.answerKind === "fraction" ? "3/4" : "42")}
+              maxLength={item.answerKind === "integer" ? 8 : item.answerKind === "fraction" ? 11 : 10}
+              placeholder={placeholder}
               className="answer-input"
               aria-describedby="answer-hint"
               aria-invalid={feedback ? !feedback.correct : undefined}
@@ -494,6 +501,12 @@ function QuestionView({
                   Write a fraction with a slash, like <strong className="font-semibold text-ink">3/4</strong>.
                   {" "}Equivalent fractions are accepted unless the question asks for simplest form.
                 </>
+              ) : item.answerKind === "decimal" ? (
+                <>
+                  Type a decimal, like <strong className="font-semibold text-ink">0.75</strong>.
+                </>
+              ) : inputMode === "text" ? (
+                "Type an integer. Negative numbers are allowed."
               ) : (
                 "Type a whole number."
               )}

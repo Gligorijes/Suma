@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_LESSONS, ALL_LESSON_IDS } from "@/lib/courses";
+import { ALL_LESSONS, ALL_LESSON_IDS, topics } from "@/lib/courses";
 import {
   EMPTY_PROGRESS,
   completeLesson,
@@ -24,9 +24,26 @@ import { masteryLevel } from "@/lib/skills";
 
 const firstLesson = ALL_LESSONS[0].lesson.id;
 const secondLesson = ALL_LESSONS[1].lesson.id;
-const firstFractionLesson = ALL_LESSONS[6].lesson.id;
-const firstAlgebraLesson = ALL_LESSONS[12].lesson.id;
-const secondAlgebraLesson = ALL_LESSONS[13].lesson.id;
+
+function firstLessonOfTopic(slug: string): string {
+  const entry = ALL_LESSONS.find((item) => item.topic.slug === slug);
+  if (!entry) throw new Error(`No lessons for topic ${slug}`);
+  return entry.lesson.id;
+}
+
+/** Every lesson id that comes before the given topic in the course order. */
+function idsBeforeTopic(slug: string): string[] {
+  const index = ALL_LESSONS.findIndex((item) => item.topic.slug === slug);
+  if (index < 0) throw new Error(`Unknown topic ${slug}`);
+  return ALL_LESSONS.slice(0, index).map((entry) => entry.lesson.id);
+}
+
+const firstFractionLesson = firstLessonOfTopic("fractions");
+const firstDecimalsLesson = firstLessonOfTopic("decimals-percents");
+const firstPreAlgebraLesson = firstLessonOfTopic("pre-algebra");
+const firstAlgebraLesson = firstLessonOfTopic("algebra");
+const secondAlgebraLesson = ALL_LESSONS[ALL_LESSONS.findIndex((e) => e.lesson.id === firstAlgebraLesson) + 1].lesson.id;
+const firstQuadraticsLesson = firstLessonOfTopic("quadratics");
 
 function withCompleted(ids: string[], base: Progress = createEmptyProgress()): Progress {
   return {
@@ -104,13 +121,22 @@ describe("unlocking course content", () => {
   it("starts with only lesson one unlocked", () => {
     const state = getCourseState(EMPTY_PROGRESS);
     expect(state.completedCount).toBe(0);
-    expect(state.totalCount).toBe(16);
+    expect(state.totalCount).toBe(28);
     expect(state.lessons[0].unlocked).toBe(true);
     expect(state.lessons[0].isNext).toBe(true);
     expect(state.lessons[1].unlocked).toBe(false);
     expect(state.lessons[1].lockReason).toBe("lesson");
-    expect(state.lessons[6].lockReason).toBe("topic");
-    expect(state.lessons[12].lockReason).toBe("topic");
+    for (const topicSlug of [
+      "fractions",
+      "decimals-percents",
+      "pre-algebra",
+      "algebra",
+      "quadratics",
+    ]) {
+      const status = getLessonStatus(EMPTY_PROGRESS, firstLessonOfTopic(topicSlug));
+      expect(status?.unlocked, topicSlug).toBe(false);
+      expect(status?.lockReason, topicSlug).toBe("topic");
+    }
     expect(state.nextLesson?.entry.lesson.id).toBe(firstLesson);
     expect(getNextLearningStep(EMPTY_PROGRESS).label).toBe("Start with addition");
   });
@@ -150,52 +176,112 @@ describe("unlocking course content", () => {
     });
   });
 
-  it("keeps Algebra bridge locked until all of Fractions is complete", () => {
-    const arithmeticOnly = withCompleted(ALL_LESSONS.slice(0, 5).map((entry) => entry.lesson.id));
-    expect(getTopicAction(arithmeticOnly, "algebra")).toMatchObject({
-      kind: "locked",
-      label: "Continue Arithmetic",
-      note: "Unlocks after you finish Fractions",
-      href: `/learn/arithmetic/${ALL_LESSONS[5].lesson.slug}`,
-    });
-    expect(getLessonStatus(arithmeticOnly, firstAlgebraLesson)?.lockReason).toBe("topic");
-
+  it("unlocks Decimals & percents, Pre-Algebra, and Algebra bridge strictly in order", () => {
     const arithmeticDone = withCompleted(ALL_LESSONS.slice(0, 6).map((entry) => entry.lesson.id));
-    expect(getTopicAction(arithmeticDone, "algebra")).toMatchObject({
+    expect(getLessonStatus(arithmeticDone, firstFractionLesson)).toMatchObject({
+      unlocked: true,
+      isNext: true,
+    });
+    expect(getTopicAction(arithmeticDone, "decimals-percents")).toMatchObject({
       kind: "locked",
       label: "Continue Fractions",
       note: "Unlocks after you finish Fractions",
       href: `/learn/fractions/${ALL_LESSONS[6].lesson.slug}`,
     });
-    expect(getLessonStatus(arithmeticDone, firstAlgebraLesson)?.unlocked).toBe(false);
 
-    const fractionsDone = withCompleted(ALL_LESSONS.slice(0, 12).map((entry) => entry.lesson.id));
-    expect(getLessonStatus(fractionsDone, firstAlgebraLesson)).toMatchObject({
+    const fractionsDone = withCompleted(idsBeforeTopic("decimals-percents"));
+    expect(getLessonStatus(fractionsDone, firstDecimalsLesson)).toMatchObject({
       unlocked: true,
       isNext: true,
       lockReason: null,
     });
-    expect(getLessonStatus(fractionsDone, secondAlgebraLesson)?.unlocked).toBe(false);
-    expect(getTopicAction(fractionsDone, "algebra")).toMatchObject({
+    expect(getTopicAction(fractionsDone, "decimals-percents")).toMatchObject({
       kind: "start",
-      label: "Start Algebra bridge",
-      href: `/learn/algebra/${ALL_LESSONS[12].lesson.slug}`,
+      label: "Start Decimals & percents",
+      href: `/learn/decimals-percents/${ALL_LESSONS.find((e) => e.lesson.id === firstDecimalsLesson)!.lesson.slug}`,
+    });
+    expect(getTopicAction(fractionsDone, "pre-algebra")).toMatchObject({
+      kind: "locked",
+      label: "Continue Decimals & percents",
+      note: "Unlocks after you finish Decimals & percents",
     });
     expect(getTopicAction(fractionsDone, "fractions")).toMatchObject({
       kind: "review",
       label: "Practice Fractions again",
     });
+
+    const decimalsDone = withCompleted(idsBeforeTopic("pre-algebra"));
+    expect(getLessonStatus(decimalsDone, firstPreAlgebraLesson)).toMatchObject({
+      unlocked: true,
+      isNext: true,
+    });
+    expect(getTopicAction(decimalsDone, "pre-algebra")).toMatchObject({
+      kind: "start",
+      label: "Start Pre-Algebra",
+    });
+    expect(getLessonStatus(decimalsDone, firstAlgebraLesson)?.unlocked).toBe(false);
+    expect(getLessonStatus(decimalsDone, firstAlgebraLesson)?.lockReason).toBe("topic");
+    expect(getTopicAction(decimalsDone, "algebra")).toMatchObject({
+      kind: "locked",
+      label: "Continue Pre-Algebra",
+      note: "Unlocks after you finish Pre-Algebra",
+    });
+
+    const preAlgebraDone = withCompleted(idsBeforeTopic("algebra"));
+    expect(getLessonStatus(preAlgebraDone, firstAlgebraLesson)).toMatchObject({
+      unlocked: true,
+      isNext: true,
+      lockReason: null,
+    });
+    expect(getLessonStatus(preAlgebraDone, secondAlgebraLesson)?.unlocked).toBe(false);
+    expect(getTopicAction(preAlgebraDone, "algebra")).toMatchObject({
+      kind: "start",
+      label: "Start Algebra bridge",
+      href: `/learn/algebra/${ALL_LESSONS.find((e) => e.lesson.id === firstAlgebraLesson)!.lesson.slug}`,
+    });
+    expect(getLessonStatus(preAlgebraDone, firstQuadraticsLesson)?.lockReason).toBe("topic");
   });
 
-  it("reports a fully finished course", () => {
+  it("unlocks Quadratics after Algebra bridge and completes the six-topic course", () => {
+    const algebraDone = withCompleted(idsBeforeTopic("quadratics"));
+    expect(getLessonStatus(algebraDone, firstQuadraticsLesson)).toMatchObject({
+      unlocked: true,
+      isNext: true,
+      lockReason: null,
+    });
+    expect(getTopicAction(algebraDone, "quadratics")).toMatchObject({
+      kind: "start",
+      label: "Start Quadratics",
+    });
+    expect(getTopicAction(algebraDone, "algebra")).toMatchObject({
+      kind: "review",
+      label: "Practice Algebra bridge again",
+    });
+
     const allDone = withCompleted(ALL_LESSON_IDS);
     const state = getCourseState(allDone);
     expect(state.allComplete).toBe(true);
     expect(state.nextLesson).toBeNull();
-    expect(state.completedCount).toBe(16);
+    expect(state.completedCount).toBe(28);
     expect(getNextLearningStep(allDone)).toMatchObject({ href: "/learn", allComplete: true });
-    expect(getTopicAction(allDone, "arithmetic")?.kind).toBe("review");
-    expect(getTopicAction(allDone, "algebra")?.kind).toBe("review");
+    for (const topic of topics) {
+      expect(getTopicAction(allDone, topic.slug)?.kind, topic.slug).toBe("review");
+    }
+  });
+
+  it("keeps a started topic open if new topics are inserted earlier in a later release", () => {
+    // Simulates an older learner who finished Arithmetic + Fractions and started
+    // Algebra bridge before Decimals & percents and Pre-Algebra existed.
+    const legacy = withCompleted([...idsBeforeTopic("decimals-percents"), firstAlgebraLesson]);
+    expect(getLessonStatus(legacy, secondAlgebraLesson)?.unlocked).toBe(true);
+    expect(getTopicAction(legacy, "algebra")).toMatchObject({
+      kind: "continue",
+      label: "Continue Algebra bridge",
+      href: `/learn/algebra/${ALL_LESSONS.find((e) => e.lesson.id === secondAlgebraLesson)!.lesson.slug}`,
+    });
+    // The newly inserted earlier topics remain the recommended next step.
+    expect(getCourseState(legacy).nextLesson?.entry.lesson.id).toBe(firstDecimalsLesson);
+    expect(getLessonStatus(legacy, firstQuadraticsLesson)?.unlocked).toBe(false);
   });
 
   it("still lets a learner replay a completed lesson if progress has a gap", () => {

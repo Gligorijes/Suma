@@ -24,7 +24,13 @@ export function TopicCard({ topic }: { topic: TopicDef }) {
           >
             {topic.slug === "fractions" ? (
               <MathText text="3/4" />
+            ) : topic.slug === "decimals-percents" ? (
+              "%"
+            ) : topic.slug === "pre-algebra" ? (
+              "x"
             ) : topic.slug === "algebra" ? (
+              "lim"
+            ) : topic.slug === "quadratics" ? (
               "x²"
             ) : (
               "+"
