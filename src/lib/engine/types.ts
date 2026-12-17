@@ -1,0 +1,40 @@
+export type QuestionFormat = "choice" | "input";
+
+export type AnswerKind = "choice" | "integer" | "fraction";
+
+export interface FractionVisual {
+  kind: "bar";
+  parts: number;
+  filled: number;
+}
+
+export interface Question {
+  /** Unique id for this generated copy, e.g. "arithmetic/addition-warm-up:3". */
+  id: string;
+  /** Template that produced this question. */
+  templateId: string;
+  prompt: string;
+  format: QuestionFormat;
+  answerKind: AnswerKind;
+  /** Canonical answer. For choice questions, this is the exact option text. */
+  answer: string;
+  options?: string[];
+  explanation: string;
+  visual?: FractionVisual;
+  inputMode?: "numeric" | "text";
+  placeholder?: string;
+  /** When true, equivalent-but-unsimplified fractions are not accepted. */
+  requireSimplified?: boolean;
+}
+
+/** What a question template returns. The generator adds `id` and `templateId`. */
+export type QuestionDraft = Omit<Question, "id" | "templateId">;
+
+export type TemplateBuilder = (rng: import("./rng").Rng, format: QuestionFormat) => QuestionDraft;
+
+export interface QuestionTemplate {
+  id: string;
+  /** Formats this template can produce. */
+  formats: readonly QuestionFormat[];
+  build: TemplateBuilder;
+}
