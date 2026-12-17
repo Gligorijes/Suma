@@ -3,7 +3,7 @@
 > Ovaj dokument je napisan tako da možeš da nastaviš rad sa **drugog računara** (novi klon repozitorijuma, nova OpenCode sesija) bez izgubljenog konteksta.
 >
 > **Poslednje ažuriranje:** 17. 12. 2026.
-> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `a9c8444` (Faza A) + H1 commit
+> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `ec99ba3` (Faza H1 — Generalno učenje)
 > **Stanje:** `npm run check` prolazi (66 testova u 7 fajlova), `npm run build` prolazi (152 statičke stranice). **Završeni: Faza A (kvizovi za Gradivo 1–8) i Faza H1 („Generalno učenje“ hub `/ucenje`).** Sledeći glavni prioritet: **H2 — srednja škola 1–4** i **H3 — prijemni za FTN/PMF**.
 
 ---
@@ -127,7 +127,7 @@ npm run build      # produkcioni build
 | `7bb5d02` | „In plain words“ + „Why you'll use it“ za sve lekcije |
 | `b2c6131` | **Gradivo 1–8** (88 lekcija, 39 celina, srpski) |
 | `a9c8444` | **Faza A — kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
-| H1 commit | **Faza H1 — „Generalno učenje“ hub `/ucenje`:** dashboard napretka iz `suma.gradivo.v1`, roadmap 3 faze / 4 razreda srednje škole (19 modula, 89 lekcija u planu), FTN i PMF smerovi, novi nav link „Učenje“ (lg breakpoint), 5 novih testova (66 ukupno), docs |
+| `ec99ba3` | **Faza H1 — „Generalno učenje“ hub `/ucenje`:** dashboard napretka iz `suma.gradivo.v1`, roadmap 3 faze / 4 razreda srednje škole (19 modula, 89 lekcija u planu), FTN i PMF smerovi, novi nav link „Učenje“ (lg breakpoint), 5 novih testova (66 ukupno), docs |
 
 ---
 
