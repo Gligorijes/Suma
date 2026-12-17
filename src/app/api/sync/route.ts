@@ -43,17 +43,33 @@ export async function PUT(request: Request) {
       return apiError("Please sign in again to sync your progress.", 401);
     }
 
-    const stored = sanitizeProgress(session.user.progress);
-    const merged = mergeProgress(stored, incoming);
-    const changed = progressFingerprint(merged) !== progressFingerprint(stored);
-    let saved: Progress = stored;
+    // Lock the user's row for the read-merge-write so two devices syncing at
+    // the same moment can't overwrite each other's newer progress.
+    const saved = await getDb().transaction(async (tx): Promise<Progress | null> => {
+      const rows = await tx
+        .select({ progress: users.progress })
+        .from(users)
+        .where(eq(users.id, session.user.id))
+        .limit(1)
+        .for("update");
+      if (!rows[0]) return null;
 
-    if (changed) {
-      saved = { ...merged, updatedAt: new Date().toISOString() };
-      await getDb()
+      const stored = sanitizeProgress(rows[0].progress);
+      const merged = mergeProgress(stored, incoming);
+      if (progressFingerprint(merged) === progressFingerprint(stored)) {
+        return stored;
+      }
+
+      const next: Progress = { ...merged, updatedAt: new Date().toISOString() };
+      await tx
         .update(users)
-        .set({ progress: saved, updatedAt: new Date() })
+        .set({ progress: next, updatedAt: new Date() })
         .where(eq(users.id, session.user.id));
+      return next;
+    });
+
+    if (!saved) {
+      return apiError("Please sign in again to sync your progress.", 401);
     }
 
     return jsonResponse({ ok: true, progress: saved });

@@ -16,6 +16,14 @@ import { sanitizeProgress } from "@/lib/progress";
 
 const WINDOW_MS = 10 * 60 * 1000;
 
+/**
+ * A real scrypt hash of a throwaway value. Verifying against this when the
+ * username doesn't exist makes the "unknown user" and "wrong password" paths
+ * take the same time, so response timing can't be used to enumerate accounts.
+ */
+const DUMMY_PASSWORD_HASH =
+  "scrypt$16384$8$1$FyuPP__F4GtFatzdBWIauw$M-KHs-03kL3wBcGWaR0ek45Dol9wRXcqx2bOABxBbhc681Oyp9jT_Mj5_dPUd2OVnQ_yOvAWyHPAO5nG8rYu4w";
+
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
     return apiError("Cross-site requests aren't allowed.", 403);
@@ -54,7 +62,7 @@ export async function POST(request: Request) {
       .where(eq(users.username, username))
       .limit(1);
     const user = rows[0];
-    const valid = user ? await verifyPassword(password, user.passwordHash) : false;
+    const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !valid) {
       return apiError("That username and password don't match.", 401);
     }
