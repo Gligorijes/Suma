@@ -45,9 +45,9 @@ export function hasAnswerInput(question: Question, value: string): boolean {
   if (!trimmed) return false;
   if (question.format === "choice") return true;
   if (question.answerKind === "integer") return /^[+-]?\d+$/.test(trimmed.replace(/[,\s]/g, ""));
-  if (question.answerKind === "fraction") return /^\d+(\s*\/\s*\d+)?$/.test(trimmed);
+  if (question.answerKind === "fraction") return /^[+-−–]?\d+(\s*\/\s*\d+)?$/.test(trimmed);
   if (question.answerKind === "decimal") {
-    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed.replace(/[,\s]/g, ""));
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed.replace(/[,\s]/g, "").replace(/[−–]/g, "-"));
   }
   return true;
 }
@@ -64,13 +64,16 @@ export function sanitizeTypedAnswer(
     return `${negative ? "-" : ""}${digits}`;
   }
   if (question.answerKind === "fraction") {
-    return value.replace(/[^\d/\s]/g, "").slice(0, 11);
+    const negative = /^\s*[-−]/.test(value);
+    const body = value.replace(/[^\d/\s]/g, "").slice(0, 11);
+    return `${negative ? "-" : ""}${body}`;
   }
   if (question.answerKind === "decimal") {
-    const cleaned = value.replace(/[^\d.]/g, "");
+    const negative = /^\s*[-−]/.test(value);
+    const cleaned = value.replace(/,/g, ".").replace(/[^\d.]/g, "");
     const [whole, ...rest] = cleaned.split(".");
     const decimals = rest.join("").slice(0, 4);
-    return `${whole.slice(0, 4)}${rest.length > 0 ? `.${decimals}` : ""}`;
+    return `${negative ? "-" : ""}${whole.slice(0, 4)}${rest.length > 0 ? `.${decimals}` : ""}`;
   }
   return value.slice(0, 16);
 }

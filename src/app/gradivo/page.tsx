@@ -139,7 +139,8 @@ export default function GradivoPage() {
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
                 Kompletna matematika za sve razrede osnovne škole, po razredima i temama. Svaka
                 lekcija počinje najprostijim objašnjenjem i odgovorom čemu služi, a zatim slede
-                pravila, formule, rešeni primeri korak po korak i najčešće greške.
+                pravila, formule, rešeni primeri korak po korak i najčešće greške. Na kraju svake
+                lekcije čeka i kratak kviz „Proveri znanje“ sa objašnjenjima i koracima.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <span className="chip border-ink bg-cream">8 razreda</span>
@@ -160,6 +161,7 @@ export default function GradivoPage() {
                   ["03", "Pojmovi i pravila", "bg-cobalt-soft"],
                   ["04", "Rešeni primeri", "bg-coral-soft"],
                   ["05", "Pazi! i Zapamti", "bg-lilac"],
+                  ["06", "Proveri znanje (kviz)", "bg-mint-soft"],
                 ].map(([number, label, tone]) => (
                   <div key={number} className="flex items-center gap-3">
                     <span
@@ -324,8 +326,9 @@ export default function GradivoPage() {
               Kreni od prvog razreda ili otvori temu koja ti treba.
             </h2>
             <p className="mt-2 max-w-xl text-paper/70">
-              Gradivo je raspoređeno tačno onako kako se uči u školi. Uz svaku lekciju koja ima
-              odgovarajuću vežbu u kursu naći ćeš i direktan link za vežbanje.
+              Gradivo je raspoređeno tačno onako kako se uči u školi. Svaka lekcija se završava
+              kvizom „Proveri znanje“ sa 5 pitanja, objašnjenjima i rešenjima korak po korak, a
+              lekcije koje imaju odgovarajuću vežbu u kursu nude i direktan link za vežbanje.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">

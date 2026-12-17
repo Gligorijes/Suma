@@ -4,9 +4,9 @@ This document captures the long-range curriculum proposal for Suma and shows wha
 
 ## Gradivo: full grades 1–8 curriculum (Serbian)
 
-`/gradivo` implements the entire Serbian elementary-school math programme as detailed written lessons in Serbian, organised by grade (1–8. razred), thematic unit and lesson. Source files live in [`src/lib/gradivo/`](../src/lib/gradivo/): `grade1.ts` … `grade8.ts`, shared types and helpers in `index.ts`, and structural/curriculum tests in `gradivo.test.ts`.
+`/gradivo` implements the entire Serbian elementary-school math programme as detailed written lessons in Serbian, organised by grade (1–8. razred), thematic unit and lesson. Source files live in [`src/lib/gradivo/`](../src/lib/gradivo/): `grade1.ts` … `grade8.ts`, shared types and helpers in `index.ts`, and structural/curriculum tests in `gradivo.test.ts`. The quiz engine for the lessons lives in [`src/lib/gradivo/quiz/`](../src/lib/gradivo/quiz/): `templates/grade1.ts` … `grade8.ts`, `plans.ts`, `generator.ts`, `storage.ts`, and `gradivo-quiz.test.ts` with independent oracles under `testing/`.
 
-**Scale:** 8 grades · 39 units · 88 lessons.
+**Scale:** 8 grades · 39 units · 88 lessons · 88 lesson quizzes (5 questions each) · 249 quiz templates.
 
 | Grade | Units | Lessons | Coverage highlights |
 | --- | --- | --- | --- |
@@ -28,8 +28,9 @@ Every lesson uses the same structure, rendered by `/gradivo/[grade]/[lesson]`:
 5. **Pazi!** — common mistakes.
 6. **Zapamti** — short recap.
 7. **Vežba u kursu** — links to matching English practice lessons where one exists.
+8. **Proveri znanje** — a 5-question quiz generated fresh from 249 quiz templates (166 support typed answers and choices, 83 are choice-only), with instant feedback, an explanation, a numbered step-by-step solution, replay with new numbers, and a best score saved locally (`suma.gradivo.v1`). It is formative and has no effect on XP, skills, unlocking, or the course progress key (`suma.progress.v1`).
 
-The data is validated by tests: required keywords for every grade (matching the official programme list), minimum structure per lesson, balanced `[[a/b]]` stacked-fraction markup, valid practice links, and grade-scoped previous/next navigation.
+The data is validated by tests: required keywords for every grade (matching the official programme list), minimum structure per lesson, balanced `[[a/b]]` stacked-fraction markup, valid practice links, and grade-scoped previous/next navigation. The quiz suite covers all 88 lesson plans and 249 templates across 60 seeds (26,400 generated lesson questions plus direct template × format runs), using independent oracles for the computational templates.
 
 ## Practice course: what is implemented now (v3)
 

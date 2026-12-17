@@ -724,6 +724,22 @@
   opacity: 0.6;
 }
 
+/* Gradivo quiz: reuse the option states with compact, sentence-friendly type. */
+.quiz-option {
+  min-height: 3.5rem;
+  gap: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 1rem;
+  font-size: 1.04rem;
+  line-height: 1.35;
+}
+
+.quiz-option .option-key {
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.66rem;
+}
+
 .option-symbol {
   font-size: 1.65rem;
   line-height: 1;

@@ -3,8 +3,8 @@
 > Ovaj dokument je napisan tako da možeš da nastaviš rad sa **drugog računara** (novi klon repozitorijuma, nova OpenCode sesija) bez izgubljenog konteksta.
 >
 > **Poslednje ažuriranje:** 17. 12. 2026.
-> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `b2c6131`
-> **Stanje:** `npm run check` prolazi (52 testa u 5 fajlova), `npm run build` prolazi.
+> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `b2c6131` + Faza A commit
+> **Stanje:** `npm run check` prolazi (61 test u 6 fajlova), `npm run build` prolazi (151 statička stranica). **Faza A (interaktivne vežbe za Gradivo 1–8) je završena.**
 
 ---
 
@@ -72,18 +72,31 @@ npm run build      # produkcioni build
 - **Pristup:** link u glavnom meniju i mobilnom meniju („Gradivo“), promo sekcija na naslovnoj strani, linkovi u footeru, upisi u `sitemap.xml`, srpski meta podaci i JSON-LD (`LearningResource` + `BreadcrumbList`).
 - **Jezik:** UI i kurs za vežbanje su na engleskom; Gradivo je namerno na srpskom da bi termini odgovarali školi (NZD/NZS, delilac/sadržalac, brojevna poluprava, decimalni zarez…).
 
-### 1.3 Testovi i kvalitet
+### 1.3 Faza A — interaktivne vežbe za Gradivo 1–8 (završeno)
 
-- **5 test fajlova / 52 testa** (`npm run check`):
+- **Model 1:** svaka od 88 Gradivo lekcija na dnu ima sekciju **„Proveri znanje“** (`#proveri`) sa **5 pitanja** koja se generišu iznova za svaki pokušaj. Postojeći engleski kurs (28 lekcija / 102 šablona / 53 veštine) je netaknut.
+- **249 kviz šablona** u `src/lib/gradivo/quiz/templates/grade1.ts` … `grade8.ts` (166 podržava i `input` i `choice`, 83 je choice-only — fact pool-ovi i simbolički odgovori). Svaki šablon vraća `explanation` i numerisane `steps` (≥ 2 koraka). Registar je u `templates/index.ts`, a tipovi/helperi u `types.ts` / `helpers.ts`.
+- **Planovi za svih 88 lekcija:** `src/lib/gradivo/quiz/plans.ts` — mapa `"razred/slug" → GradivoQuizPlan` (tačno 5 pitanja po lekciji, mešavina šablona i formata). Generator `generateGradivoQuiz(plan, seed, lessonKey)` meša slotove, ponavlja pitanje ako bi prompt/odgovor/opcije bili duplikat i validira svako pitanje kroz `assertValidQuestion`.
+- **UI:** `src/components/gradivo-quiz.tsx` (klijentska komponenta) na dnu lekcije + jump chip „Proveri znanje“ u hero-u. Opcije (tastatura 1–4, Enter), unos (ceo broj, negativan broj, razlomak, decimala), instant feedback „Tačno! / Nije tačno.“ sa tačnim odgovorom, objašnjenjem i numerisanim koracima „Korak po korak“, rezultat `x / 5` sa „Ponovi proveru“ i „Vrati se na pravila“. Fokus se pomera na unos/pitanje i na dugme „Sledeće pitanje“; sekcija se skroluje na vrh pod sticky header.
+- **Storage:** `src/lib/gradivo/quiz/storage.ts` — `suma.gradivo.v1` oblika `{ version: 1, read: [], quiz: { "razred/slug": { best, attempts } } }`. `best` je najbolji broj tačnih od 5, `attempts` broj završenih pokušaja; `read` je rezervisan za D1. `parseGradivoStore` bezbedno sanitizuje nevalidan JSON i nevalidne unose. **Ne dira** `suma.progress.v1`, XP, streak, skill graf, otključavanje ni sync.
+- **Testovi:** `src/lib/gradivo/quiz/gradivo-quiz.test.ts` (9 novih testova, ukupno 61 u 6 fajlova) + `testing/oracle.ts`, `testing/verify-low.ts`, `testing/verify-middle.ts`, `testing/verify-high.ts`. Nezavisni oracles pokrivaju sve računske šablone kroz 60 seed-ova i sve formate; ručni fact pool-ovi (`FACT_POOLS` u `oracle.ts`) imaju strukturne provere (tačan odgovor u opcijama, jedinstvene opcije, ≥ 2 koraka, objašnjenje). Testovi proveravaju i da svaki registrovani šablon koristi neki plan i da su sva 88 plana tačno 5 pitanja.
+- **Input helperi:** `sanitizeTypedAnswer` sada pretvara decimalni zarez u tačku i čuva vodeći minus za decimalne i negativne razlomke; `hasAnswerInput` prihvata negativne razlomke i decimalni zarez; negativni decimalni/unos razlomka koristi `inputMode: "text"` (da telefon ponudi minus).
+- **Copy:** `/gradivo` overview pominje kviz (hero lista „06 Proveri znanje (kviz)“, intro i CTA); README i `docs/curriculum.md` ažurirani.
+- **Browser QA:** Playwright privremeno (`npm install --no-save --package-lock=false playwright`, uklonjen pre commita) — 1440, 768, 390 i 320 bez horizontalnog prelivanja i bez grešaka u konzoli; ceo tok kviza (5 tačnih → 5/5, najbolji skor, reload, ponavljanje, netačan odgovor sa tačnim odgovorom i koracima), tastatura (1–4, Enter) i unos negativnog razlomka. Provereno da `suma.progress.v1` ostaje nepromenjen.
+
+### 1.4 Testovi i kvalitet
+
+- **6 test fajlova / 61 test** (`npm run check`):
   - `src/lib/engine/engine.test.ts` — 16 testova: šabloni, oracles za svih 102 šablona × 60 seed-ova (1.680 lekcija / 16.800 pitanja), koraci u detaljnim temama, answer checking, sesija.
   - `src/lib/methods.test.ts` — 2 testa: kompletnost svih 28 method brief-ova.
   - `src/lib/progress.test.ts` — 17 testova: streak, otključavanje 6 tema, legacy progres, merge, sanitizacija.
   - `src/lib/checkup.test.ts` — 12 testova: adapter grananje, root gap, zaključane preporuke.
   - `src/lib/gradivo/gradivo.test.ts` — 5 testova: 8 razreda / 88 lekcija, struktura svake lekcije, jedinstveni slugovi, validni practice linkovi, balansirani `[[a/b]]`, pokrivenost ključnih pojmova po razredima (iz programa), prev/next navigacija.
-- **Ručno browser testirano** (Playwright se instalira privremeno i uklanja pre commita): desktop 1440, tablet 768, mobilni 390 i 320 — bez horizontalnog prelivanja i bez grešaka u konzoli.
-- **Build:** sve javne stranice su statički generisane (SSG): 28 lekcija kursa, 6 tema, 8 razreda Gradiva, 88 lekcija Gradiva + ostale stranice.
+  - `src/lib/gradivo/quiz/gradivo-quiz.test.ts` — 9 testova: 88 planova × 5 pitanja, 249 šablona, 60 seed-ova × 88 lekcija × 5 pitanja (26.400 pitanja) + direktni šablon × format (oracles), dedupe, determinizam, potpisani razlomci/decimale, sanitizacija i najbolji skor u `suma.gradivo.v1`.
+- **Ručno browser testirano** (Playwright se instalira privremeno i uklanja pre commita): desktop 1440, tablet 768, mobilni 390 i 320 — bez horizontalnog prelivanja i bez grešaka u konzoli, uključujući ceo tok Gradivo kviza.
+- **Build:** sve javne stranice su statički generisane (SSG): 28 lekcija kursa, 6 tema, 8 razreda Gradiva, 88 lekcija Gradiva + ostale stranice (151 statička stranica ukupno).
 
-### 1.4 Bitniji commitovi
+### 1.5 Bitniji commitovi
 
 | Commit | Šta je urađeno |
 | --- | --- |
@@ -98,6 +111,7 @@ npm run build      # produkcioni build
 | `27674d2` | method briefings + rešenja korak po korak |
 | `7bb5d02` | „In plain words“ + „Why you'll use it“ za sve lekcije |
 | `b2c6131` | **Gradivo 1–8** (88 lekcija, 39 celina, srpski) |
+| Faza A commit | **Kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
 
 ---
 
@@ -122,6 +136,7 @@ src/
   components/
     lesson-player.tsx              Method briefing, pitanja, StepSolution, completion
     gradivo-text.tsx               [[a/b]] + MathText renderer za Gradivo
+    gradivo-quiz.tsx               „Proveri znanje“ kviz u Gradivo lekciji (klijent: pitanja, feedback, koraci, rezultat, localStorage)
     course-map.tsx, skill-map.tsx, checkup-player.tsx, topic-*.tsx
     site-header.tsx, site-footer.tsx, app-provider.tsx, account-panel.tsx
     math-text.tsx, fraction-bar.tsx, logo.tsx
@@ -132,6 +147,14 @@ src/
     checkup.ts                     Adaptivno stablo check-up-a
     progress.ts                    XP, streak, otključavanje, skill evidence, merge, sanitizacija
     gradivo/                       types.ts, grade1..8.ts, index.ts, gradivo.test.ts
+      quiz/
+        types.ts, helpers.ts       tipovi plana/šablona, numberQ/choiceQ/fractionQ/poolTemplate, srpski plural, hiljade
+        templates/grade1..8.ts     249 šablona po razredima + index.ts registar
+        plans.ts                   GRADIVO_QUIZ_PLANS: „razred/slug“ → 5 pitanja (88 lekcija)
+        generator.ts               generateGradivoQuiz(plan, seed, lessonKey), dedupe, assertValidQuestion
+        storage.ts                 suma.gradivo.v1: parse/sanitize + recordGradivoQuizResult (best, attempts)
+        gradivo-quiz.test.ts       9 testova: planovi, 60 seed-ova × 88 lekcija, oracles, storage
+        testing/                   oracle.ts + verify-low/middle/high.ts (nezavisne provere šablona)
     engine/
       types.ts, rng.ts, fractions.ts
       templates.ts                 102 šablona + registry (skillId)
@@ -161,10 +184,13 @@ next.config.ts                     Security headers itd.
 - **Matematika u Gradivu:** Unicode minus `−` (ne `-`), `×`, `÷`, `·`, `²`, `³`, `√`, `π`, `°`, `∈`, `∉`, `⊆`, `∪`, `∩`, `∖`, `⊥`, `∥`, `≤`, `≥`, `≠`; decimalni zarez (0,75); razlomci `[[a/b]]` za algebarske, obični `3/4` za numeričke.
 - **`summary` u Gradivu** ne sme sadržati `[[` (koristi se u meta opisima; za čišćenje postoji `stripGradivoMarkup`).
 - **Metode u kursu:** svaka lekcija u `courses.ts` mora imati unos u `methods.ts` (test to proverava). Svaki šablon u detaljnim temama mora imati `steps` (≥ 2 ne-prazna koraka).
+- **Gradivo kviz:** 5 pitanja po lekciji; planovi u `src/lib/gradivo/quiz/plans.ts` (ključ `"razred/slug"`), šabloni u `templates/gradeN.ts`. Svaki šablon vraća `steps` (≥ 2 ne-prazna koraka) i `explanation`; `generateGradivoQuiz` odbija duplikate i validira kroz `assertValidQuestion`. Nov šablon mora biti u najmanje jednom planu (test traži da svaki registrovani šablon bude iskorišćen) i imati oracle: računski u `testing/verify-low.ts` / `verify-middle.ts` / `verify-high.ts`, a ručni fact pool u `FACT_POOLS` u `testing/oracle.ts`.
+- **Gradivo kviz i progres:** rezultati idu isključivo u `suma.gradivo.v1` (`{ version: 1, read: [], quiz: { "razred/slug": { best, attempts } } }`); ne dirati `suma.progress.v1`, XP, skill graf, otključavanje ni sync. `best` je najbolji broj tačnih od 5, `attempts` broj završenih pokušaja; `read` je rezervisan za D1.
+- **Unos odgovora u Gradivo kvizu:** `sanitizeTypedAnswer` pretvara decimalni zarez u tačku i čuva vodeći minus za decimalne i negativne razlomke; `checkAnswer` za choice poredi tačan tekst opcije (zato su opcije jedinstvene, a `answer` je jedna od njih). Negativni decimalni odgovori i negativni razlomci koriste `inputMode: "text"` da telefonska tastatura ponudi minus.
 - **Unlock:** teme/lekcije se otključavaju po redu; `progress.ts` čuva `started` mapu da stare započete teme ostanu otvorene.
 - **Next.js 16:** pročitati `node_modules/next/dist/docs/` pre većih izmena; `AGENTS.md` blok na vrhu se ne uklanja ručno (regeneriše ga `next dev`).
 - **Dinamičke rute:** `export const dynamicParams = false` + `generateStaticParams` za sve postojeće slugove (nepostojeće → pravi 404).
-- **React Compiler / ESLint:** u `LessonPlayer`-u su namerno obične funkcije + `submitRef` umesto `useCallback` (ručna memoizacija je obarala `react-hooks/preserve-manual-memoization`). Ne vraćati `useCallback` bez provere `npm run check`.
+- **React Compiler / ESLint:** u `LessonPlayer`-u su namerno obične funkcije + `submitRef` umesto `useCallback` (ručna memoizacija je obarala `react-hooks/preserve-manual-memoization`). Ne vraćati `useCallback` bez provere `npm run check`. Isto važi i za `GradivoQuiz`; localStorage se u njemu učitava kroz async `hydrate` posle `await Promise.resolve()` (pravilo `react-hooks/set-state-in-effect`), ne sinhronim `setState` u efektu.
 - **Playwright:** nije u `package.json`. Po potrebi `npm install -D playwright`, koristi instaliran Chromium, pa **`npm uninstall playwright` pre commita** da `package.json`/`package-lock.json` ostanu čisti.
 - **Pre commita:** `npm run check` + `npm run build` + kratka browser provera (desktop + 320/390 mobilni).
 - **Push:** `git push origin main`. Ako remote ima nove commitove → `git pull --rebase origin main`, reši konflikte, ponovo testiraj, push.
@@ -173,17 +199,14 @@ next.config.ts                     Security headers itd.
 
 ## 4. Sledeća faza — šta treba uraditi
 
-> Prioritet: **Faza A** je glavni sledeći korak (interaktivne vežbe za Gradivo). Faze B–G su dalji plan; raditi jednu po jednu i posle svake ažurirati ovaj dokument.
+> **Faza A je završena (17. 12. 2026).** Sledeći koraci su Faza B (sadržaj, vizuali, prevod) i Faza F1 (GitHub Actions CI); faze B–G raditi jednu po jednu i posle svake ažurirati ovaj dokument.
 
-### Faza A — Interaktivne vežbe za Gradivo 1–8 (najvažnije)
+### Faza A — Interaktivne vežbe za Gradivo 1–8 ✅ (završeno 17. 12. 2026)
 
-Trenutno Gradivo ima **detaljno napisane lekcije**, a vežbe sa 10 pitanja postoje samo za postojećih 28 lekcija engleskog kursa (i linkovane su iz lekcija gde se poklapaju). Cilj: svaka (ili većina) Gradivo lekcija dobije interaktivnu proveru znanja.
+**Završeno:** svaka od 88 Gradivo lekcija sada ima kviz „Proveri znanje“ sa 5 pitanja na dnu lekcije (Model 1). Ispod je originalni plan sa čekiranim stavkama i kratkim izveštajem (detalji u sekciji 1.3).
 
 **Prvo odlučiti model (A1):**
-- [ ] **A1. Izabrati jedan od dva modela i zapisati odluku ovde:**
-  - **Model 1 (preporuka): „Proveri znanje“ kviz unutar Gradivo lekcije.** Na dnu svake lekcije (ili u zasebnom tabu) 5–10 pitanja generisanih iz šablona, sa instant feedback-om i koracima; XP/streak opciono (može da se beleži u postojeći `progress` kao „gradivo“ aktivnost ili da ostane bez XP-a). Ne dira postojeći kurs i njegovo otključavanje; lakše je dodavati po razredima.
-  - **Model 2: proširiti glavni kurs na 8 razreda.** Više tema (npr. „Grade 5“ … „Grade 8“) sa istim mehanizmom (10 pitanja, unlock, skill graf). Vizuelno i konceptualno veći posao i menja ranjivi deo sa otključavanjem; raditi tek ako baš hoćeš sve u jednom toku.
-  - Bez obzira na model, šabloni, oracles i testovi mogu biti isti.
+- [x] **A1. Izabran Model 1 — „Proveri znanje“ kviz unutar Gradivo lekcije.** Na dnu svake lekcije je sekcija `#proveri` sa 5 pitanja (dugme „Počni proveru“ / „Ponovi proveru“), bez uticaja na XP, streak ili skill graf i bez diranja kursa. Rezultat: najbolji skor i broj pokušaja u `localStorage` ključu `suma.gradivo.v1`; „Ponovi proveru“ generiše nova pitanja sa novim brojevima. Postojeći kurs (28 lekcija / 102 šablona / 53 veštine) je netaknut.
 
 **Šabloni pitanja po oblastima (A2):** predlog šta generisati (svaki šablon = builder u `templates.ts` + oracle u testu):
 
@@ -199,16 +222,16 @@ Trenutno Gradivo ima **detaljno napisane lekcije**, a vežbe sa 10 pitanja posto
 | Sličnost i stereometrija (8) | koeficijent sličnosti (stranica/obim/površina), Talesova proporcija, površina i zapremina prizme/piramide/valjka/kupe/lopte, izvodnica kupe, apotema piramide, osni presek |
 | Funkcije i podaci (7–8) | direktna proporcionalnost (y = kx), obrnuta (y = k/x), procenti (p% od x, popust, kamata), aritmetička sredina, medijana, mod, verovatnoća (kockica/kuglice) |
 
-- [ ] **A2.1** Definisanje tipa pitanja i pomoćnih funkcija za „choice“ i „input“ (postojeći engine već podržava sve formate; za Gradivo pitanja može da se koristi isti `Question` tip i `checkAnswer` / `session`).
-- [ ] **A2.2** Šabloni po razredima (predlog reda rada: 1–2. razred → 3–4 → 5 → 6 → 7 → 8). Za svaki šablon napisati i **oracle** u testu (kao u `engine.test.ts`).
-- [ ] **A2.3** Svaki šablon treba da vrati `steps` (koraci rešenja) i kratko `explanation` — isti princip kao detaljne teme u kursu.
+- [x] **A2.1** Definisani tipovi i pomoćne funkcije u `src/lib/gradivo/quiz/`: `types.ts` (`GradivoQuizPlan`, `GradivoQuizTemplate`, `GradivoPoolItem`), `helpers.ts` (`numberQ`, `choiceQ`, `fixedChoiceQ`, `fractionQ`, `poolTemplate`, `quizTemplate`, srpski plural, hiljade, decimalni zapis), `generator.ts`, `storage.ts`. Za pitanja se reuse-uje isti `Question` tip, `checkAnswer`, `hasAnswerInput`, `sanitizeTypedAnswer` i `assertValidQuestion`.
+- [x] **A2.2** Šabloni po razredima: **249 šablona** u `src/lib/gradivo/quiz/templates/grade1.ts` … `grade8.ts` (166 podržava i `input` i `choice`, 83 choice-only — fact pool-ovi i simbolički odgovori). Svih 88 lekcija pokriveno planovima; nezavisni oracles su u `testing/oracle.ts` + `verify-low.ts` / `verify-middle.ts` / `verify-high.ts` (računski šabloni kroz 60 seed-ova i sve formate), a ručni fact pool-ovi (`FACT_POOLS`) imaju strukturne provere.
+- [x] **A2.3** Svi šabloni vraćaju `steps` (≥ 2 ne-prazna koraka) i kratko `explanation` — isti princip kao detaljne teme u kursu. Generator odbija šablon bez ≥ 2 koraka, a test to proverava za svaki šablon i format.
 
 **Ostalo u Fazi A:**
-- [ ] **A3. Povezivanje sa Gradivo lekcijama:** dodati polje npr. `quiz?: { templates: { template, format, count }[] }` u `GradivoLesson` (ili mapu `gradivoId → plan` u zasebnom fajlu da se ne duplira), generator koji pravi 5–10 pitanja iz šablona (bez ponavljanja), komponenta `GradivoQuiz` (client) na dnu lekcije ili na `/gradivo/[grade]/[lesson]/proveri`.
-- [ ] **A4. UI/UX kviza:** dugme „Proveri znanje“ na kraju lekcije; prikaz pitanja kao u kursu (opcije / unos), feedback sa tačnim odgovorom, objašnjenjem i koracima; rezultat (npr. 8/10) i dugme „Ponovi“; mobilni 320/390; opciono upis u `localStorage` (npr. `suma.gradivo.v1` — najbolji skor po lekciji, bez uticaja na XP ako se tako odluči).
-- [ ] **A5. Skill graf (ako se ide na Model 2 ili ako kviz treba da hrani mastery):** dodati veštine za geometriju, skupove, deljivost, stereometriju itd.; ažurirati `SKILLS`, testove i `/skills`.
-- [ ] **A6. Testovi:** oracles za sve nove šablone (60 seed-ova), test da svaka lekcija sa `quiz` poljem ima validan plan (zbir pitanja, svi šabloni postoje), test da nema duplikata pitanja u jednoj generisanoj proveri.
-- [ ] **A7. Ažurirati brojeve i copy:** ako se poveća broj šablona/lekcija — vidi sekciju 6 ovog dokumenta.
+- [x] **A3. Povezivanje sa Gradivo lekcijama:** mapa `GRADIVO_QUIZ_PLANS` u `src/lib/gradivo/quiz/plans.ts` (`"razred/slug"` → plan, tačno 5 pitanja po lekciji, 88 unosa) umesto polja u `GradivoLesson`; generator `generateGradivoQuiz(plan, seed, lessonKey)` (bez ponavljanja pitanja); komponenta `GradivoQuiz` na dnu lekcije u sekciji `#proveri`, plus jump chip „Proveri znanje“ u hero-u i broj pitanja u naslovu sekcije.
+- [x] **A4. UI/UX kviza:** sekcija „Proveri znanje“ na kraju lekcije (`#proveri` + jump chip); pitanja kao u kursu — opcije (tastatura 1–4, Enter) ili unos (ceo broj, negativan broj, razlomak, decimala); feedback „Tačno! / Nije tačno.“ sa tačnim odgovorom, objašnjenjem i numerisanim koracima „Korak po korak“; rezultat `x / 5` sa „Ponovi proveru“ i „Vrati se na pravila“; najbolji skor i broj pokušaja u `localStorage` (`suma.gradivo.v1`), bez uticaja na XP. Browser QA prošao na 1440, 768, 390 i 320 (uključujući ceo tok kviza, reload i ponavljanje).
+- [ ] **A5. Skill graf (nije rađeno — Model 1):** kviz za sada ne hrani skill graf niti mastery; `/skills` i dalje ima 53 veštine kursa. Ako kasnije treba mastery iz Gradiva, dodati veštine za geometriju, skupove, deljivost, stereometriju itd. i povezati rezultate kviza sa `SKILLS`, testovima i `/skills`.
+- [x] **A6. Testovi:** `src/lib/gradivo/quiz/gradivo-quiz.test.ts` — 9 novih testova (ukupno 61 u 6 fajlova): svih 88 planova (zbir = 5, svi šabloni postoje i podržavaju format, svaki registrovani šablon je iskorišćen), svi šabloni × formati × 60 seed-ova + 88 lekcija × 60 seed-ova × 5 pitanja (26.400 pitanja) kroz nezavisne oracles (računski) i strukturne provere (fact pool-ovi), dedupe, determinizam, potpisani razlomci/decimale, sanitizacija i upis najboljeg skora.
+- [x] **A7. Ažurirani brojevi i copy:** `README.md`, `docs/curriculum.md`, ovaj dokument i copy na `/gradivo` (hero lista „06 Proveri znanje (kviz)“, intro i CTA). Brojevi kursa (6 tema / 28 lekcija / 102 šablona / 53 veštine) se nisu menjali; novi brojevi kviza: 249 šablona, 88 planova, 5 pitanja po lekciji, 61 test / 6 fajlova.
 
 ### Faza B — Gradivo: sadržaj, vizuali i prevod
 
@@ -280,12 +303,15 @@ Trenutno Gradivo ima **detaljno napisane lekcije**, a vežbe sa 10 pitanja posto
 11. **Lokalna baza sa stare mašine** (`.env.local` na portu 5433) **nije prenosiva** — na novom računaru ili podesi svoju bazu ili ostavi `DATABASE_URL` prazan.
 12. **PowerShell konzola** ume da prikaže ne-ASCII znakove kao `?`/`�` u izlazu komandi; sami fajlovi su UTF-8. Za proveru koristi `read`/`node` sa UTF-8, ne vizuelni izlaz konzole.
 13. **Veliki fajlovi sadržaja:** `grade5.ts`, `grade7.ts`, `grade8.ts`, `templates.ts` su veliki; izmene radi ciljano (`edit`) i posle svake veće izmene pokreni `npm run check`.
+14. **Gradivo kviz — oracle pokrivenost:** svaki novi šablon mora biti u planu (test traži da svi registrovani šabloni budu iskorišćeni) i mora imati proveru: računski šabloni idu u `testing/verify-low.ts` / `verify-middle.ts` / `verify-high.ts` (po `templateId`), a ručni fact pool-ovi u `FACT_POOLS` u `testing/oracle.ts`. Ako šablon nije ni u jednom, test pada sa „No oracle verification logic for this template“.
+15. **Gradivo kviz — unos odgovora:** `sanitizeTypedAnswer` pretvara `,` u `.` za decimale i čuva vodeći minus za decimalne i negativne razlomke; `checkAnswer` za choice poredi tačan tekst opcije, pa opcije moraju biti jedinstvene i `answer` mora biti jedna od njih. Negativni decimalni odgovori i negativni razlomci koriste `inputMode: "text"` da telefonska tastatura ponudi minus. `checkAnswer` decimalni zarez prihvata samo ako je već normalizovan u tačku (kroz `sanitizeTypedAnswer`).
+16. **Gradivo kviz je klijentski:** `GradivoQuiz` uvozi registar od 249 šablona (kao što `LessonPlayer` uvozi 102 šablona kursa); stranice lekcija ostaju SSG (151 statička stranica). Rezultati se čuvaju samo lokalno (`suma.gradivo.v1`) i ne sinhronizuju se sa nalogom.
 
 ---
 
 ## 6. Šta treba ažurirati kada se menjaju brojevi
 
-Trenutne vrednosti (od `b2c6131`): **6 tema · 28 lekcija · 102 šablona · 53 veštine · 8 skill grupa · 28 method brief-ova · 88 Gradivo lekcija · 39 celina · 8 razreda · 52 testa.**
+Trenutne vrednosti (posle Faze A): **6 tema · 28 lekcija · 102 šablona kursa · 53 veštine · 8 skill grupa · 28 method brief-ova · 88 Gradivo lekcija · 39 celina · 8 razreda · 249 Gradivo kviz šablona (166 input+choice, 83 choice-only) · 88 kviz planova × 5 pitanja · 61 test u 6 fajlova · 151 statička stranica.**
 
 Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` ili ručno:
 
@@ -295,6 +321,8 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 | `src/lib/methods.test.ts` | broj metoda (posredno kroz `ALL_LESSONS`) |
 | `src/lib/progress.test.ts` | `totalCount` 28, indeksi kroz `firstLessonOfTopic` (dinamički) |
 | `src/lib/gradivo/gradivo.test.ts` | `EXPECTED_LESSONS_PER_GRADE`, `88`, `GRADIVO_UNIT_COUNT ≥ 35`, keywords |
+| `src/lib/gradivo/quiz/gradivo-quiz.test.ts` | 88 planova i 5 pitanja po planu, 88×60×5 = 26.400 pitanja, svi registrovani šabloni iskorišćeni; broj šablona (249) se računa kroz registry |
+| `src/lib/gradivo/quiz/testing/oracle.ts` | `FACT_POOLS`: svaki fact-pool `templateId` mora biti registrovan; `verify-low/middle/high` moraju pokriti sve ostale šablone |
 | `src/components/site-header.tsx` | mobilni subtitles: „28 lessons…“, „53 skills…“, „Six topics…“ |
 | `src/components/site-footer.tsx` | chip „28 lessons“ |
 | `src/app/page.tsx` | `stats` (28 / 53), copy „Six focused topics, 28 lessons total“, Gradivo tekst koristi `GRADIVO_LESSON_COUNT` |
@@ -304,7 +332,8 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 | `src/app/account/page.tsx`, `src/components/account-panel.tsx` | „28 lessons across six topics“ |
 | `src/lib/site.ts` | `SITE_DESCRIPTION` (pominje Gradivo/oblasti) |
 | `src/app/opengraph-image.tsx` | tekst na OG slici |
-| `README.md`, `docs/curriculum.md`, `sledeca-faza.md` | opisi, brojevi, testovi |
+| `README.md`, `docs/curriculum.md`, `sledeca-faza.md` | opisi, brojevi (uklj. 249 kviz šablona, 88 planova, 5 pitanja, 61 test), test sekcija |
+| `src/app/gradivo/page.tsx` | copy o kvizu (hero lista „06 Proveri znanje (kviz)“, intro i CTA) — brojevi šablona nisu hardkodovani |
 
 ---
 
@@ -314,6 +343,7 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 - [ ] `npm run build` prolazi (i broj statičkih stranica je očekivan).
 - [ ] Ručna provera u browseru: desktop (1440), tablet (768), mobilni (390 i 320) — bez horizontalnog prelivanja i bez grešaka u konzoli.
 - [ ] Novi tekstovi na srpskom su u latinici, sa školskim terminima i ispravnim matematičkim simbolima; `summary` bez `[[`.
+- [ ] Ako je nov Gradivo kviz šablon: u planu je (svaki registrovani šablon mora biti iskorišćen), vraća `steps` (≥ 2) i `explanation`, ima oracle u `testing/` ili je u `FACT_POOLS`; `npm run check` prolazi.
 - [ ] Ako su se promenili brojevi — ažurirane sve stavke iz sekcije 6.
 - [ ] Ako je nova ruta — dodata u `sitemap.ts`, `generateStaticParams`, `dynamicParams = false`, meta podaci.
 - [ ] Ažurirani `README.md`, `docs/curriculum.md` i po potrebi ovaj dokument (`sledeca-faza.md`).
@@ -323,10 +353,10 @@ Pretraga: `rg "28 lessons|53 skills|102|88|six topics|Six topics|Twenty-eight"` 
 
 ## 8. Predlog prvih koraka za sledeću sesiju
 
-1. `git clone` (ili `git pull`) i `npm install`, pa `npm run check` i `npm run build` — potvrdi da je sve zeleno na novoj mašini.
-2. Pročitaj ovaj dokument i `README.md` (sekcija „Gradivo“) i otvori `/gradivo/5/razlomci-i-decimale` i `/gradivo/8/prizma` u browseru da vidiš kako Gradivo izgleda.
-3. Odluči **A1** (kviz unutar Gradivo lekcije vs. proširenje kursa) i upiši odluku u sekciju 4.
-4. Kreni na **A2** po razredima: prvo 1–2. razred (jednostavni šabloni: poređenje brojeva, sabiranje/oduzimanje sa prelazom, jedinice, polovina/četvrtina) → oracles → poveži sa lekcijama kroz `GradivoQuiz`.
-5. Posle prve grupe šablona: `npm run check`, build, browser QA na mobilnom, commit + push, ažuriraj ovaj dokument (čekiraj urađeno i upiši nove brojke).
+1. `git clone` (ili `git pull`) i `npm install`, pa `npm run check` i `npm run build` — potvrdi da je sve zeleno (61 test / 6 fajlova, 151 statička stranica).
+2. Otvori `/gradivo/1/skupovi` i `/gradivo/8/lopta` u browseru i prođi kroz kviz „Proveri znanje“ da vidiš kako Faza A izgleda; `suma.gradivo.v1` u DevTools → Application → Local Storage pokazuje najbolji skor.
+3. Sledeći brzi dobitak je **F1 (GitHub Actions CI)**: `.github/workflows/ci.yml` sa Node 22/24, `npm ci`, `npm run check`, `npm run build` (baza nije potrebna za build).
+4. Zatim **Faza B**: B1 lektura + test za ćirilična slova, B2 SVG dijagrami za geometriju (`GradivoDiagram`), B4 pojmovnik `/gradivo/pojmovnik`, B6 štampa, B7 srpski OG image za `/gradivo`.
+5. Posle svake faze: `npm run check`, `npm run build`, browser QA (1440 / 768 / 390 / 320), commit + push, ažuriraj ovaj dokument (čekiraj urađeno i upiši nove brojke). Ako menjaš Gradivo kviz šablone, ne zaboravi oracle (`testing/verify-*.ts` ili `FACT_POOLS`).
 
 Srećno! 📚

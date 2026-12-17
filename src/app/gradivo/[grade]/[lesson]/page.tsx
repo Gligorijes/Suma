@@ -12,10 +12,13 @@ import {
   Lightbulb,
   ListChecks,
   PencilLine,
+  Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { GradivoQuiz } from "@/components/gradivo-quiz";
 import { GradivoText } from "@/components/gradivo-text";
 import { getLessonById, lessonHref } from "@/lib/courses";
+import { getGradivoQuizPlan, gradivoQuizQuestionCount } from "@/lib/gradivo/quiz/generator";
 import {
   ALL_GRADIVO_LESSONS,
   getGradeTheme,
@@ -101,6 +104,8 @@ export default async function GradivoLessonPage({
       ? [{ ...link, href: lessonHref(found.topic.slug, found.lesson.slug), lessonTitle: found.lesson.title }]
       : [];
   });
+  const quizPlan = getGradivoQuizPlan(grade.grade, lesson.slug);
+  const quizCount = quizPlan ? gradivoQuizQuestionCount(quizPlan) : 0;
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -151,6 +156,7 @@ export default async function GradivoLessonPage({
     { href: "#pravila", label: "Pravila" },
     { href: "#primeri", label: "Rešeni primeri" },
     { href: "#zapamti", label: "Zapamti" },
+    ...(quizPlan ? [{ href: "#proveri", label: "Proveri znanje" }] : []),
   ];
 
   return (
@@ -487,6 +493,22 @@ export default async function GradivoLessonPage({
                         <ArrowUpRight size={17} strokeWidth={2.6} aria-hidden="true" />
                       </Link>
                     ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* Prove your knowledge quiz */}
+              {quizPlan ? (
+                <section id="proveri" aria-labelledby="proveri-heading" className="scroll-mt-24">
+                  <SectionHeading
+                    id="proveri-heading"
+                    icon={<Sparkles size={20} strokeWidth={2.5} aria-hidden="true" />}
+                    tone="bg-sun"
+                    label="Proveri znanje"
+                    title={`Kviz: ${quizCount} pitanja za ovu lekciju`}
+                  />
+                  <div className="mt-5">
+                    <GradivoQuiz lessonKey={`${grade.grade}/${lesson.slug}`} plan={quizPlan} />
                   </div>
                 </section>
               ) : null}

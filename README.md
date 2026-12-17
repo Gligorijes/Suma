@@ -2,7 +2,7 @@
 
 **Short, game-like math lessons that are free forever.** No ads, no paywall, no hearts or energy limits, and no account required.
 
-Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 3 covers a full path from arithmetic to quadratic equations — six topics, 28 lessons, **102 question templates**, and a **53-skill knowledge graph** — plus **kid-simple “in plain words” explanations with real-life uses, method briefings, and step-by-step worked solutions**, a **skill map**, and an **adaptive check-up** that traces a missed limit back to the algebra underneath it. It also includes **Gradivo** — the complete Serbian elementary-school math curriculum for grades 1–8 as 88 detailed written lessons in Serbian, organised by grade and unit.
+Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 3 covers a full path from arithmetic to quadratic equations — six topics, 28 lessons, **102 question templates**, and a **53-skill knowledge graph** — plus **kid-simple “in plain words” explanations with real-life uses, method briefings, and step-by-step worked solutions**, a **skill map**, and an **adaptive check-up** that traces a missed limit back to the algebra underneath it. It also includes **Gradivo** — the complete Serbian elementary-school math curriculum for grades 1–8 as 88 detailed written lessons in Serbian, organised by grade and unit. Every Gradivo lesson now ends with a **5-question “Proveri znanje” quiz** — **249 quiz templates** with instant feedback, numbered steps, replay, and a local best score.
 
 - **Live repo:** [github.com/Gligorijes/Suma](https://github.com/Gligorijes/Suma)
 - **Next phase & handoff plan:** [`sledeca-faza.md`](sledeca-faza.md) (what is done, what comes next, how to continue from another computer)
@@ -54,9 +54,11 @@ Suma is a full-stack Next.js app for learning math through 10-question lessons. 
   - **Pazi!** — the most common mistakes.
   - **Zapamti** — a short recap of the must-know facts.
   - **Vežba u kursu** (where available) — a direct link to the matching English game-like practice lesson.
+  - **Proveri znanje** — a 5-question quiz at the end of every lesson, generated fresh from **249 quiz templates** (166 support typed answers and choices; 83 are choice-only), with instant feedback, a short explanation, a numbered step-by-step solution, replay with new numbers, and a local best score.
 - **Pages are public and prerendered:** `/gradivo` (grade overview), `/gradivo/[grade]` (units and lesson cards), `/gradivo/[grade]/[lesson]` (full lesson with a sticky in-grade lesson navigator on desktop and previous/next links). They are indexed, carry Serbian metadata, Open Graph tags, `LearningResource` + `BreadcrumbList` structured data, and are included in `sitemap.xml`.
 - **Discoverability:** “Gradivo” is in the main navigation and mobile menu, linked from the home page promo section and the footer.
 - **Content source:** `src/lib/gradivo/grade1.ts` … `grade8.ts` with shared types and helpers in `src/lib/gradivo/index.ts`. Text supports `[[a/b]]` markup for stacked algebraic fractions, rendered by `GradivoText`.
+- **Gradivo quiz engine:** lives separately in [`src/lib/gradivo/quiz/`](src/lib/gradivo/quiz) so the English course blueprint stays untouched: `templates/grade1.ts` … `grade8.ts` (249 templates), `plans.ts` (one 5-question plan for each of the 88 lessons, keyed `"grade/slug"`), `generator.ts`, `storage.ts`, and tests/oracles. Best scores and attempts are stored under `suma.gradivo.v1`; the quiz never changes XP, skills, unlocks, or `suma.progress.v1`.
 - **Language note:** the game-like course and UI stay in English; Gradivo is intentionally in Serbian so that terms match the school programme (e.g. NZD/NZS, delilac/sadržalac, brojevna poluprava).
 
 ### Knowledge graph, skill map, and adaptive check-up
@@ -155,7 +157,7 @@ You can also skip the database entirely: leave `DATABASE_URL` empty and Suma run
 | `npm run start` | Serve the production build. |
 | `npm run lint` | ESLint (including React hooks rules). |
 | `npm run typecheck` | `tsc --noEmit`. |
-| `npm run test` | Vitest unit tests for the question engine, progress model, and check-up logic. |
+| `npm run test` | Vitest unit tests for the question engine, progress model, check-up logic, and Gradivo quizzes. |
 | `npm run check` | Lint + typecheck + tests. |
 | `npm run db:generate` | Generate a new SQL migration from the Drizzle schema. |
 | `npm run db:migrate` | Apply migrations in `drizzle/` to `DATABASE_URL`. |
@@ -234,6 +236,7 @@ src/
     home/hero-demo.tsx           Live generated demo question
     course-map.tsx               Trail-style map, locks, XP/streak, skill dots
     lesson-player.tsx            Method briefing, question flow, step-by-step feedback, completion
+    gradivo-quiz.tsx             "Proveri znanje" quiz inside Gradivo lessons (client)
     skill-map.tsx                Skill cards, prerequisites, mastery overview
     checkup-player.tsx           Adaptive check-up flow + root-gap results
     topic-card.tsx, topic-poster.tsx, topic-action.tsx
@@ -243,6 +246,7 @@ src/
   lib/
     courses.ts                   Topics & lessons (single source of truth)
     gradivo/                     Grades 1–8 lessons (grade1.ts … grade8.ts, index.ts, test)
+      quiz/                      249 quiz templates (grade1..8), plans (88 lessons), generator, storage, tests + oracles
     skills.ts                    53-skill graph + prerequisite helpers
     methods.ts                   Worked method briefing for every lesson
     checkup.ts                   Adaptive decision tree + root-gap summary
@@ -295,11 +299,19 @@ drizzle/                         SQL migrations (checked in)
 | Daily streak | Any lesson or check-up answer counts; local calendar day; resets after a missed day |
 | Skill becomes Strong | Mastery ≥ 75 (e.g. three first-try correct answers from zero) |
 
+### Gradivo quiz engine
+
+- Every lesson in `/gradivo/[grade]/[lesson]` ends with a „Proveri znanje“ card rendered by [`GradivoQuiz`](src/components/gradivo-quiz.tsx) and a matching jump chip in the hero.
+- Plans in [`plans.ts`](src/lib/gradivo/quiz/plans.ts) map each of the 88 lessons (`"grade/slug"`) to 5 slots; the generator shuffles slots, re-rolls duplicate prompts, and validates each question with the same `assertValidQuestion` used by the course.
+- 249 templates across eight grade files build fresh numbers and Serbian prompts. Computational templates and the hand-written fact pools all return `steps` (≥ 2) and an `explanation`; choice options are shuffled and de-duplicated.
+- Every computational template is checked across 60 seeds by independent oracles in [`src/lib/gradivo/quiz/testing/`](src/lib/gradivo/quiz/testing); the fact pools have structural checks (answer present, distractors distinct, non-empty explanations and ≥ 2 steps).
+- Quizzes deliberately do not touch XP, streaks, skills, unlocks, or `suma.progress.v1`; best score (correct answers out of 5) and attempts are stored under `suma.gradivo.v1`.
+
 ---
 
 ## Data and privacy summary
 
-- **Without an account:** one `localStorage` key (`suma.progress.v1`) holds `{ version, xp, streak, lessons, skills, updatedAt }`. No cookies, no analytics, no ad scripts.
+- **Without an account:** course progress lives in one `localStorage` key (`suma.progress.v1`) holding `{ version, xp, streak, lessons, skills, updatedAt }`. Gradivo quiz results use a separate local key (`suma.gradivo.v1`: `{ version: 1, read: [], quiz: { "grade/slug": { best, attempts } } }`) and are not synced. No cookies, no analytics, no ad scripts.
 - **With an account:** PostgreSQL stores `users(username, password_hash, progress jsonb, created_at, updated_at)` and `sessions(token_hash, user_id, expires_at, created_at)`. A browser holds one HTTP-only session cookie.
 - **Deletion:** the account page's Delete account flow verifies the password and deletes the `users` row; foreign-key cascade removes sessions.
 - **Rate limiting:** login, registration, and account deletion use a small in-memory fixed-window limiter keyed by IP/username. On serverless hosts each instance has its own memory, so add a platform WAF/firewall rule if you need stronger brute-force protection.
@@ -314,12 +326,13 @@ npm run check
 npm run build
 ```
 
-The suite has **5 test files / 52 tests**:
+The suite has **6 test files / 61 tests**:
 - **Engine (16 tests):** fraction utilities; template/skill registration; graph validity (53 skills, no cycles, every prerequisite exists, every skill is practised in its primary lesson); 60-seed generation of all 28 lessons with independent answer oracles for all 102 templates including decimal arithmetic, integer operations, linear equations, slopes, factoring, quadratics, rational/radical expressions, and limits; step-by-step solution coverage for every question in the four detailed topics and validation of malformed steps; answer checking (including decimal and signed-integer input); input sanitizing; lesson session flow (XP, comeback delay, repeated misses, missed final question, ignored duplicate submissions).
 - **Methods (2 tests):** every lesson has a complete method briefing (kid-simple "in plain words" explanation, "why you'll use it" sentence with three real-life uses, precise idea, steps, worked example with notes, answer, and watch-out); methods match real lessons and Algebra bridge/Quadratics lessons carry full multi-step procedures.
 - **Progress (17 tests):** local-day date math across month/year/leap-year boundaries; streak creation, continuation, idempotence, and reset; completion records; sequential unlocking across all six topics; keeping legacy started topics unlocked after new topics are inserted; sanitizing malformed progress and skill evidence; merging lessons and skills without double-counting; mastery scoring and check-up evidence.
 - **Check-up (12 tests):** step/template/skill alignment; all adaptive paths across seeds; factoring vs rational-expression vs conjugate vs radical gap attribution; root-gap pruning; locked recommendation metadata; question limits (4–8); ignored invalid transitions.
 - **Gradivo (5 tests):** 8 grades with exact lesson counts (88 lessons, 39 units); every lesson has plain talk, why + 3 uses, at least 3 rules, 2 worked examples with steps, 2+ watch-outs and 3+ key points; unique slugs/hrefs, valid practice links, balanced `[[a/b]]` fraction markup with no placeholders; required curriculum keywords covered in every grade (sets, fractions, divisibility, angles, integers, Pythagoras, polynomials, similarity, solid geometry, etc.); previous/next lesson navigation and grade-scoped lookups.
+- **Gradivo quiz (9 tests):** every one of the 88 lessons has a 5-question plan and every registered template is used; unique grade-prefixed templates; 60-seed generation of all 88 lesson quizzes (26,400 questions) plus direct template × format runs, verified with independent oracles for every computational template (and structural checks for the fact pools) — answers, distractors, steps, canonical `checkAnswer`, duplicate-free; seed determinism; signed fraction/decimal input helpers; `localStorage` sanitizing and best-score recording.
 
 ---
 
@@ -327,6 +340,7 @@ The suite has **5 test files / 52 tests**:
 
 - **A vertical slice, not 30 half-built courses.** The full curriculum proposal covers 30 modules. Building that breadth thinly would be worse than building one trustworthy path from arithmetic through quadratics and the first limits. v3 implements 53 skills across Arithmetic, Fractions, Decimals & percents (Module 3), Pre-Algebra (Modules 4–6), Algebra bridge (Modules 8–9, 11, and a Calculus 1 limits preview), and Quadratics (Module 10). [`docs/curriculum.md`](docs/curriculum.md) keeps the complete 30-module map with status labels and recommended next slices.
 - **Two languages, on purpose.** The interface and the game-like practice course are in English; Gradivo is written in Serbian because it mirrors the national curriculum and the exact terms children meet in school. Keeping Gradivo content data-driven (one file per grade) makes it easy to add an English translation later without touching the UI.
+- **Gradivo quizzes are formative, not the course.** The 5-question quiz at the end of each Serbian lesson gives instant feedback, worked steps, and a best score, but it never touches XP, skill mastery, unlocking, or account sync. It lives in its own template registry and plan map so the English course blueprint (102 templates, 53-skill graph) stays intact.
 - **Plain words, purpose, then procedure.** Learners of any age disengage when a rule feels arbitrary. Every lesson therefore starts with a kid-simple explanation in everyday words and an honest answer to "what is this for?", and only then the worked method; every question in the four detailed topics expands into numbered steps from the same numbers. The trade-off is a little more reading before the first question; the method screen is one click to skip and one tap (the book icon) to reopen, and it never costs XP or blocks progress.
 - **Strict topic unlocking** runs through all six topics: Arithmetic → Fractions → Decimals & percents → Pre-Algebra → Algebra bridge → Quadratics. The check-up can find an Algebra-bridge gap in a brand-new learner; in that case it shows the root gap, explains which topic unlocks the lesson, and sends the learner to their next unlocked step. A topic that is already started stays open when new topics are inserted before it in a later release. This is honest, though a future "place-out challenge" could let returning learners unlock a topic early.
 - **The check-up is a deterministic decision tree, not a psychometric model.** It is transparent, testable, and free to run. A Bayesian knowledge-tracing model over the same evidence is the natural upgrade later.
