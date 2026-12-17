@@ -3,7 +3,7 @@
 > Ovaj dokument je napisan tako da možeš da nastaviš rad sa **drugog računara** (novi klon repozitorijuma, nova OpenCode sesija) bez izgubljenog konteksta.
 >
 > **Poslednje ažuriranje:** 17. 12. 2026.
-> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `ec99ba3` (Faza H1 — Generalno učenje)
+> **Repo:** https://github.com/Gligorijes/Suma.git · **grana:** `main` · **HEAD:** `7a9d9ef` (Faza H2 — kompletna srednja škola 1–4)
 > **Stanje:** `npm run check` prolazi (71 test u 8 fajlova), `npm run build` prolazi (246 statičkih stranica). **Završeni: Faza A (kvizovi za Gradivo 1–8), Faza H1 („Generalno učenje“ hub `/ucenje`) i Faza H2 (kompletna srednja škola 1–4: 4 razreda, 19 modula, 89 lekcija, 445 kviz pitanja).** Sledeći glavni prioritet: **H3 — prijemni za FTN/PMF** (pa H4 dijagnostika i H5 mastery).
 
 ---
@@ -142,7 +142,7 @@ npm run build      # produkcioni build
 | `b2c6131` | **Gradivo 1–8** (88 lekcija, 39 celina, srpski) |
 | `a9c8444` | **Faza A — kviz „Proveri znanje“ za sve Gradivo lekcije:** 249 šablona, 88 planova po 5 pitanja, `GradivoQuiz` UI, `suma.gradivo.v1` storage, 9 novih testova (61 ukupno), docs |
 | `ec99ba3` | **Faza H1 — „Generalno učenje“ hub `/ucenje`:** dashboard napretka iz `suma.gradivo.v1`, roadmap 3 faze / 4 razreda srednje škole (19 modula, 89 lekcija u planu), FTN i PMF smerovi, novi nav link „Učenje“ (lg breakpoint), 5 novih testova (66 ukupno), docs |
-| `H2 commit` | **Faza H2 — kompletna srednja škola 1–4:** 4 razreda / 19 modula / 89 lekcija + 445 kviz pitanja (`src/lib/srednja/`), rute `/ucenje/srednja-skola/[year]/[lesson]`, deljeni `QuizRunner` + `SrednjaQuiz`, `s1/…`–`s4/…` ključevi u `suma.gradivo.v1`, dashboard 12 nivoa / 177 lekcija, `/ucenje` hub sa živim linkovima, sitemap/footer/home, 5 novih testova (71 ukupno), docs |
+| `7a9d9ef` | **Faza H2 — kompletna srednja škola 1–4:** 4 razreda / 19 modula / 89 lekcija + 445 kviz pitanja (`src/lib/srednja/`), rute `/ucenje/srednja-skola/[year]/[lesson]`, deljeni `QuizRunner` + `SrednjaQuiz`, `s1/…`–`s4/…` ključevi u `suma.gradivo.v1`, dashboard 12 nivoa / 177 lekcija, `/ucenje` hub sa živim linkovima, sitemap/footer/home, 5 novih testova (71 ukupno), docs |
 
 ---
 
