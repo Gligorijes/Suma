@@ -114,14 +114,14 @@ function verifyQuestion(q: Question): void {
     expect(q.visual.filled).toBeGreaterThan(0);
     expect(q.visual.filled).toBeLessThan(q.visual.parts);
   } else if (t === "fractionFromStory") {
-    m = p.match(/cut into (\d+) equal slices\. (\d+) slices are eaten/);
+    m = p.match(/cut into (\d+) equal slices\. (\d+) (?:slices are|slice is) eaten/);
     if (m) {
       const parts = Number(m[1]);
       const eaten = Number(m[2]);
       if (p.includes("What fraction of the pizza is eaten?")) expectValue(q, { n: eaten, d: parts });
       else if (p.includes("What fraction of the pizza is left?")) expectValue(q, { n: parts - eaten, d: parts });
       else throw new Error(`Unexpected pizza prompt: ${p}`);
-    } else if ((m = p.match(/split into (\d+) equal plots\. (\d+) plots are planted/))) {
+    } else if ((m = p.match(/split into (\d+) equal plots\. (\d+) (?:plots are|plot is) planted/))) {
       expectValue(q, { n: Number(m[2]), d: Number(m[1]) });
     } else if ((m = p.match(/has (\d+) equal chapters\. You have read (\d+) of them/))) {
       expectValue(q, { n: Number(m[2]), d: Number(m[1]) });

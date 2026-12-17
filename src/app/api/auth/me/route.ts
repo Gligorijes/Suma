@@ -1,9 +1,13 @@
+import { connection } from "next/server";
 import { jsonResponse } from "@/lib/api-utils";
 import { getCurrentSession } from "@/lib/auth/session";
 import { isDatabaseConfigured } from "@/lib/db";
 import { sanitizeProgress } from "@/lib/progress";
 
 export async function GET() {
+  // Always resolve at request time: this endpoint reads the session cookie.
+  await connection();
+
   if (!isDatabaseConfigured()) {
     return jsonResponse({ available: false, user: null, progress: null });
   }

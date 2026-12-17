@@ -557,17 +557,18 @@ const fractionFromStory: TemplateBuilder = (rng, format) => {
   let explanation = "";
 
   if (variant === 0) {
-    prompt = `A pizza is cut into ${d} equal slices. ${n} slices are eaten. What fraction of the pizza is eaten?`;
+    prompt = `A pizza is cut into ${d} equal slices. ${n} ${n === 1 ? "slice is" : "slices are"} eaten. What fraction of the pizza is eaten?`;
     targetNum = n;
-    explanation = `${n} of the ${d} equal slices are eaten, so the fraction eaten is ${n}/${d}.`;
+    explanation = `${n} of the ${d} equal slices ${n === 1 ? "is" : "are"} eaten, so the fraction eaten is ${n}/${d}.`;
   } else if (variant === 1) {
-    prompt = `A pizza is cut into ${d} equal slices. ${n} slices are eaten. What fraction of the pizza is left?`;
-    targetNum = d - n;
-    explanation = `${d} − ${n} = ${d - n} slices are left out of ${d} equal slices, so the fraction left is ${d - n}/${d}.`;
+    const left = d - n;
+    prompt = `A pizza is cut into ${d} equal slices. ${n} ${n === 1 ? "slice is" : "slices are"} eaten. What fraction of the pizza is left?`;
+    targetNum = left;
+    explanation = `${d} − ${n} = ${left} ${left === 1 ? "slice is" : "slices are"} left out of ${d} equal slices, so the fraction left is ${left}/${d}.`;
   } else if (variant === 2) {
-    prompt = `A garden is split into ${d} equal plots. ${n} plots are planted. What fraction of the garden is planted?`;
+    prompt = `A garden is split into ${d} equal plots. ${n} ${n === 1 ? "plot is" : "plots are"} planted. What fraction of the garden is planted?`;
     targetNum = n;
-    explanation = `${n} of the ${d} equal plots are planted, so the fraction planted is ${n}/${d}.`;
+    explanation = `${n} of the ${d} equal plots ${n === 1 ? "is" : "are"} planted, so the fraction planted is ${n}/${d}.`;
   } else {
     prompt = `A book has ${d} equal chapters. You have read ${n} of them. What fraction of the book have you read?`;
     targetNum = n;
