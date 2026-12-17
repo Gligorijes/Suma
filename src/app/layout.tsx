@@ -70,7 +70,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable}`}
+    >
       <body>
         <AppProvider>
           <SiteChrome>{children}</SiteChrome>

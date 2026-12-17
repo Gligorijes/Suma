@@ -5,7 +5,7 @@
 Suma is a full-stack Next.js app for learning math through 10-question lessons. Questions are generated from templates with random numbers, answers are calculated by code, and wrong answers come back later in the same lesson. Version 1 ships with two courses: **Arithmetic** and **Fractions**.
 
 - **Live repo:** [github.com/Gligorijes/Suma](https://github.com/Gligorijes/Suma)
-- **Stack:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Drizzle ORM
+- **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Drizzle ORM
 - **Hosting target:** Vercel Hobby (or any Next.js host) + a free PostgreSQL database such as Neon or Supabase
 
 ---

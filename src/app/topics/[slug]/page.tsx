@@ -19,9 +19,8 @@ import { TopicPoster } from "@/components/topic-poster";
 import { getTopicBySlug, lessonHref, topics } from "@/lib/courses";
 import { OG_IMAGE, SITE_NAME, absoluteUrl } from "@/lib/site";
 
-// Topics are fully prerendered; blocking navigation is acceptable for a handful
-// of static pages and keeps param access simple with Cache Components.
-export const instant = false;
+// Only the known topics exist; any other slug is a real 404.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return topics.map((topic) => ({ slug: topic.slug }));

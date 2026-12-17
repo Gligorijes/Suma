@@ -1,16 +1,13 @@
 import type { MetadataRoute } from "next";
-import { cacheLife } from "next/cache";
 import { topics } from "@/lib/courses";
 import { absoluteUrl } from "@/lib/site";
 
 /**
  * Public, indexable pages only. The account page is noindex and lesson URLs
  * are interactive app screens marked noindex, so neither is listed here.
+ * Generated once at build time and cached by Next.js.
  */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  "use cache";
-  cacheLife("max");
-
+export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
 
   return [

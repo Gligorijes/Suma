@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { LessonPlayer } from "@/components/lesson-player";
 import { ALL_LESSONS, getLesson } from "@/lib/courses";
 
-export const instant = false;
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return ALL_LESSONS.map(({ topic, lesson }) => ({
